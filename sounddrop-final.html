@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOUNDDROP</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #080808; --surface: #101010; --surface2: #161616;
+  --border: #1e1e1e; --border2: #2a2a2a;
+  --accent: #c8ff00; --accent2: #ff3c6e; --accent3: #00d4ff;
+  --gold: #ffd234; --green: #00e5a0; --purple: #b06aff;
+  --text: #f0ede6; --muted: #555; --muted2: #888;
+  --font-d: 'Bebas Neue', sans-serif;
+  --font-m: 'DM Mono', monospace;
+}
+body { background: var(--bg); color: var(--text); font-family: var(--font-m); min-height: 100vh; overflow-x: hidden; }
+body::after { content:''; position:fixed; inset:0; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E"); pointer-events:none; z-index:9999; }
+
+/* ── AUTH SCREEN ─────────────────────────────────────────── */
+#authScreen { position:fixed; inset:0; z-index:8000; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:20px; transition:opacity 0.4s ease, transform 0.4s ease; }
+#authScreen.hiding { opacity:0; transform:scale(0.97); pointer-events:none; }
+.auth-wrap { width:100%; max-width:480px; }
+.auth-logo { font-family:var(--font-d); font-size:3.8rem; letter-spacing:0.08em; color:var(--accent); line-height:1; margin-bottom:4px; }
+.auth-logo span { color:var(--accent2); }
+.auth-tagline { font-size:0.6rem; letter-spacing:0.2em; text-transform:uppercase; color:var(--muted); margin-bottom:36px; }
+.auth-card { background:var(--surface); border:1px solid var(--border2); border-radius:2px; padding:32px; }
+.auth-tabs { display:flex; border-bottom:1px solid var(--border); margin-bottom:26px; }
+.auth-tab { background:none; border:none; font-family:var(--font-m); font-size:0.65rem; letter-spacing:0.16em; text-transform:uppercase; color:var(--muted); padding:8px 20px 12px; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; transition:all 0.2s; }
+.auth-tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+.auth-form { display:none; } .auth-form.active { display:block; }
+.auth-error { background:rgba(255,60,110,0.08); border:1px solid rgba(255,60,110,0.25); color:var(--accent2); font-size:0.68rem; padding:11px 14px; border-radius:1px; margin-bottom:14px; display:none; }
+.auth-error.show { display:block; }
+.auth-success { background:rgba(0,229,160,0.07); border:1px solid rgba(0,229,160,0.25); color:var(--green); font-size:0.68rem; padding:11px 14px; border-radius:1px; margin-bottom:14px; display:none; }
+.auth-success.show { display:block; }
+.af { margin-bottom:14px; }
+.af label { display:block; font-size:0.56rem; letter-spacing:0.18em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+.af input, .af select { width:100%; background:var(--bg); border:1px solid var(--border2); color:var(--text); font-family:var(--font-m); font-size:0.86rem; padding:11px 13px; border-radius:1px; outline:none; transition:border-color 0.2s; }
+.af input:focus, .af select:focus { border-color:var(--accent); }
+.af select option { background:var(--bg); }
+.af-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.pw-wrap { position:relative; }
+.pw-wrap input { padding-right:40px; }
+.pw-eye { position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--muted); cursor:pointer; font-size:0.9rem; padding:4px; }
+
+/* Role selector in signup */
+.role-select { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+.role-card { background:var(--bg); border:2px solid var(--border2); border-radius:2px; padding:16px 12px; cursor:pointer; text-align:center; transition:all 0.2s; }
+.role-card:hover { border-color:var(--muted2); }
+.role-card.selected { border-color:var(--accent); background:rgba(200,255,0,0.04); }
+.role-card.selected.listener { border-color:var(--accent3); background:rgba(0,212,255,0.04); }
+.role-icon { font-size:2rem; margin-bottom:8px; }
+.role-name { font-family:var(--font-d); font-size:1.1rem; letter-spacing:0.1em; margin-bottom:3px; }
+.role-desc { font-size:0.58rem; color:var(--muted); letter-spacing:0.08em; line-height:1.5; }
+.role-card.selected .role-name { color:var(--accent); }
+.role-card.selected.listener .role-name { color:var(--accent3); }
+
+.auth-btn { width:100%; background:var(--accent); color:var(--bg); border:none; font-family:var(--font-d); font-size:1.5rem; letter-spacing:0.15em; padding:14px; cursor:pointer; border-radius:2px; margin-top:6px; transition:background 0.2s, transform 0.1s; position:relative; overflow:hidden; }
+.auth-btn:hover { background:#d4ff1a; }
+.auth-btn:active { transform:scale(0.99); }
+.auth-btn:disabled { background:var(--border); color:var(--muted); cursor:not-allowed; }
+.auth-footer { text-align:center; margin-top:16px; font-size:0.6rem; color:var(--muted); letter-spacing:0.08em; line-height:1.7; }
+.auth-footer a { color:var(--accent3); cursor:pointer; }
+.auth-footer a:hover { text-decoration:underline; }
+.shimmer { position:absolute; top:0; left:-100%; width:60%; height:100%; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.25),transparent); animation:shimmer 2.5s infinite; }
+@keyframes shimmer { to { left:150%; } }
+
+/* ── NAV ─────────────────────────────────────────────────── */
+#appWrapper { display:none; }
+#appWrapper.visible { display:block; }
+nav { display:flex; align-items:center; justify-content:space-between; padding:16px 36px; border-bottom:1px solid var(--border); position:sticky; top:0; background:rgba(8,8,8,0.97); backdrop-filter:blur(12px); z-index:100; gap:16px; }
+.logo { font-family:var(--font-d); font-size:2rem; letter-spacing:0.08em; color:var(--accent); flex-shrink:0; }
+.logo span { color:var(--accent2); }
+.nav-tabs { display:flex; gap:3px; background:var(--surface); border:1px solid var(--border); border-radius:2px; padding:3px; flex-wrap:wrap; }
+.nav-tab { background:none; border:none; color:var(--muted); font-family:var(--font-m); font-size:0.58rem; letter-spacing:0.14em; text-transform:uppercase; padding:7px 14px; cursor:pointer; border-radius:1px; transition:all 0.2s; white-space:nowrap; }
+.nav-tab.active { background:var(--accent); color:var(--bg); font-weight:500; }
+.nav-tab.artist-only { border-left:2px solid rgba(200,255,0,0.3); }
+.nav-tab.owner-only { border-left:2px solid rgba(176,106,255,0.5); }
+.nav-user { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.nav-avatar { width:32px; height:32px; border-radius:50%; background:var(--accent); color:var(--bg); font-family:var(--font-d); font-size:1rem; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.nav-avatar.listener { background:var(--accent3); }
+.nav-avatar.owner { background:var(--purple); }
+.nav-info { text-align:right; }
+.nav-name { font-size:0.68rem; color:var(--text); }
+.nav-role-badge { font-size:0.52rem; letter-spacing:0.14em; text-transform:uppercase; padding:2px 7px; border-radius:1px; }
+.badge-artist { background:rgba(200,255,0,0.12); color:var(--accent); border:1px solid rgba(200,255,0,0.3); }
+.badge-listener { background:rgba(0,212,255,0.12); color:var(--accent3); border:1px solid rgba(0,212,255,0.3); }
+.badge-owner { background:rgba(176,106,255,0.12); color:var(--purple); border:1px solid rgba(176,106,255,0.3); }
+.logout-btn { background:none; border:1px solid var(--border2); color:var(--muted); font-family:var(--font-m); font-size:0.54rem; letter-spacing:0.14em; text-transform:uppercase; padding:5px 10px; cursor:pointer; border-radius:1px; transition:all 0.2s; }
+.logout-btn:hover { border-color:var(--accent2); color:var(--accent2); }
+
+/* ── PAGES ───────────────────────────────────────────────── */
+.page { display:none; padding:36px; max-width:980px; margin:0 auto; }
+.page.active { display:block; }
+.section-title { font-family:var(--font-d); font-size:2.4rem; letter-spacing:0.1em; margin-bottom:4px; }
+.section-sub { font-size:0.61rem; color:var(--muted); letter-spacing:0.15em; text-transform:uppercase; margin-bottom:32px; }
+
+/* ── PANEL ───────────────────────────────────────────────── */
+.panel { background:var(--surface); border:1px solid var(--border); border-radius:2px; padding:26px; margin-bottom:18px; }
+.panel-title { font-family:var(--font-d); font-size:1.2rem; letter-spacing:0.1em; color:var(--accent); display:flex; align-items:center; gap:10px; margin-bottom:20px; }
+.panel-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* ── FIELDS ──────────────────────────────────────────────── */
+.field { margin-bottom:14px; }
+.field label { display:block; font-size:0.56rem; letter-spacing:0.18em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+.field input, .field select, .field textarea { width:100%; background:var(--bg); border:1px solid var(--border2); color:var(--text); font-family:var(--font-m); font-size:0.84rem; padding:10px 12px; border-radius:1px; outline:none; transition:border-color 0.2s; }
+.field input:focus, .field select:focus { border-color:var(--accent); }
+.field select option { background:var(--bg); }
+.field-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.field-row-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+
+/* ── KPI CARDS ───────────────────────────────────────────── */
+.kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:22px; }
+.kpi-card { background:var(--surface); border:1px solid var(--border); border-radius:2px; padding:20px; position:relative; overflow:hidden; }
+.kpi-card::before { content:''; position:absolute; bottom:0; left:0; right:0; height:2px; }
+.kpi-card.k1::before{background:var(--accent)} .kpi-card.k2::before{background:var(--accent3)} .kpi-card.k3::before{background:var(--gold)} .kpi-card.k4::before{background:var(--green)} .kpi-card.k5::before{background:var(--purple)} .kpi-card.k6::before{background:var(--accent2)}
+.kpi-label { font-size:0.56rem; letter-spacing:0.18em; text-transform:uppercase; color:var(--muted); margin-bottom:10px; }
+.kpi-value { font-family:var(--font-d); font-size:1.9rem; line-height:1; }
+.kpi-sub { font-size:0.57rem; color:var(--muted); margin-top:5px; }
+.kpi-delta { font-size:0.6rem; color:var(--accent); margin-top:3px; }
+
+/* ── BROWSE / LISTENER VIEW ──────────────────────────────── */
+.browse-hero { background:linear-gradient(135deg,#0d1a0d,#080808); border:1px solid var(--border); border-radius:2px; padding:40px; margin-bottom:20px; position:relative; overflow:hidden; }
+.browse-hero::before { content:''; position:absolute; top:-40px; right:-40px; width:200px; height:200px; background:radial-gradient(circle, rgba(200,255,0,0.06), transparent 70%); border-radius:50%; }
+.browse-hero-title { font-family:var(--font-d); font-size:3rem; letter-spacing:0.08em; margin-bottom:8px; }
+.browse-hero-title span { color:var(--accent); }
+.browse-hero-sub { font-size:0.68rem; color:var(--muted2); letter-spacing:0.1em; margin-bottom:24px; }
+.search-bar { display:flex; gap:10px; }
+.search-bar input { flex:1; background:var(--bg); border:1px solid var(--border2); color:var(--text); font-family:var(--font-m); font-size:0.9rem; padding:12px 16px; border-radius:1px; outline:none; transition:border-color 0.2s; }
+.search-bar input:focus { border-color:var(--accent); }
+.search-bar button { background:var(--accent); color:var(--bg); border:none; font-family:var(--font-d); font-size:1.2rem; letter-spacing:0.1em; padding:12px 28px; cursor:pointer; border-radius:1px; transition:background 0.2s; }
+.search-bar button:hover { background:#d4ff1a; }
+
+.tracks-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:14px; margin-bottom:24px; }
+.track-card { background:var(--surface); border:1px solid var(--border); border-radius:2px; overflow:hidden; cursor:pointer; transition:border-color 0.2s, transform 0.2s; }
+.track-card:hover { border-color:var(--accent); transform:translateY(-2px); }
+.track-card.playing { border-color:var(--accent); }
+.track-thumb { height:130px; background:linear-gradient(135deg,#0d1a0a,#0a0a14); display:flex; align-items:center; justify-content:center; font-size:2.8rem; position:relative; }
+.track-thumb img { width:100%; height:100%; object-fit:cover; }
+.track-play-overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,0.5); opacity:0; transition:opacity 0.2s; }
+.track-card:hover .track-play-overlay, .track-card.playing .track-play-overlay { opacity:1; }
+.track-play-btn { width:44px; height:44px; background:var(--accent); border:none; border-radius:50%; color:var(--bg); font-size:1.1rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 0.15s; }
+.track-play-btn:hover { transform:scale(1.1); }
+.track-card-info { padding:12px; }
+.track-card-name { font-size:0.78rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:3px; }
+.track-card-artist { font-size:0.6rem; color:var(--muted2); letter-spacing:0.08em; margin-bottom:6px; }
+.track-card-meta { display:flex; align-items:center; justify-content:space-between; }
+.track-card-streams { font-size:0.56rem; color:var(--muted); letter-spacing:0.1em; }
+.dl-btn { background:none; border:1px solid var(--border2); color:var(--muted2); font-size:0.62rem; padding:3px 9px; cursor:pointer; border-radius:1px; transition:all 0.2s; font-family:var(--font-m); }
+.dl-btn:hover { border-color:var(--accent3); color:var(--accent3); }
+
+/* ── AD BANNERS ──────────────────────────────────────────── */
+.ad-banner { background:var(--surface2); border:1px solid var(--border2); border-radius:2px; padding:16px 20px; margin:18px 0; display:flex; align-items:center; gap:16px; position:relative; overflow:hidden; }
+.ad-banner::before { content:'AD'; position:absolute; top:6px; right:8px; font-size:0.48rem; letter-spacing:0.14em; color:var(--muted); border:1px solid var(--border2); padding:2px 5px; border-radius:1px; }
+.ad-banner-icon { font-size:2rem; flex-shrink:0; }
+.ad-banner-content { flex:1; }
+.ad-banner-title { font-size:0.82rem; margin-bottom:2px; }
+.ad-banner-sub { font-size:0.6rem; color:var(--muted2); letter-spacing:0.08em; }
+.ad-banner-cta { background:var(--gold); color:var(--bg); border:none; font-family:var(--font-d); font-size:0.9rem; letter-spacing:0.1em; padding:8px 18px; cursor:pointer; border-radius:1px; flex-shrink:0; transition:opacity 0.2s; }
+.ad-banner-cta:hover { opacity:0.85; }
+.ad-video-slot { background:var(--surface2); border:1px solid var(--border2); border-radius:2px; padding:24px; text-align:center; margin:18px 0; position:relative; }
+.ad-video-slot::before { content:'SPONSORED'; position:absolute; top:6px; right:8px; font-size:0.48rem; letter-spacing:0.14em; color:var(--muted); border:1px solid var(--border2); padding:2px 6px; border-radius:1px; }
+.ad-video-inner { width:100%; height:90px; background:linear-gradient(135deg,#1a0d1a,#0d0d1a); border-radius:1px; display:flex; align-items:center; justify-content:center; gap:14px; cursor:pointer; transition:opacity 0.2s; }
+.ad-video-inner:hover { opacity:0.85; }
+.ad-skip { font-size:0.6rem; color:var(--muted); letter-spacing:0.1em; margin-top:8px; cursor:pointer; transition:color 0.2s; }
+.ad-skip:hover { color:var(--text); }
+.ad-skip span { color:var(--accent3); }
+
+/* ── LIBRARY (listener) ──────────────────────────────────── */
+.lib-item { display:flex; align-items:center; gap:14px; padding:13px 16px; background:var(--surface); border:1px solid var(--border); border-radius:2px; margin-bottom:8px; cursor:pointer; transition:border-color 0.2s; }
+.lib-item:hover { border-color:var(--accent); }
+.lib-item.playing { border-color:var(--accent); background:rgba(200,255,0,0.04); }
+.lib-num { font-family:var(--font-d); font-size:1.3rem; color:var(--border2); width:28px; flex-shrink:0; }
+.lib-item.playing .lib-num { color:var(--accent); }
+.lib-cover { width:44px; height:44px; border-radius:1px; background:var(--surface2); display:flex; align-items:center; justify-content:center; font-size:1.4rem; flex-shrink:0; overflow:hidden; }
+.lib-cover img { width:100%; height:100%; object-fit:cover; }
+.lib-info { flex:1; min-width:0; }
+.lib-name { font-size:0.8rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:2px; }
+.lib-artist { font-size:0.6rem; color:var(--muted2); letter-spacing:0.08em; }
+.lib-play { background:var(--accent); border:none; color:var(--bg); font-size:0.65rem; padding:5px 14px; cursor:pointer; border-radius:1px; font-family:var(--font-m); flex-shrink:0; transition:opacity 0.2s; }
+.lib-play:hover { opacity:0.85; }
+.lib-item.playing .lib-play { background:var(--accent2); }
+
+/* ── UPLOAD (artist only) ────────────────────────────────── */
+.upload-layout { display:grid; grid-template-columns:1fr 300px; gap:16px; }
+.upload-left, .upload-right { display:flex; flex-direction:column; gap:16px; }
+.drop-zone { border:2px dashed var(--muted); border-radius:2px; padding:44px 36px; text-align:center; cursor:pointer; transition:all 0.2s; position:relative; overflow:hidden; background:var(--surface); }
+.drop-zone.over { border-color:var(--accent); background:rgba(200,255,0,0.03); }
+.drop-zone input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+.drop-icon { font-size:2.4rem; margin-bottom:12px; animation:float 3s ease-in-out infinite; display:block; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+.drop-title { font-family:var(--font-d); font-size:1.7rem; letter-spacing:0.08em; margin-bottom:6px; }
+.drop-sub { font-size:0.6rem; color:var(--muted); letter-spacing:0.12em; text-transform:uppercase; }
+.drop-sub strong { color:var(--accent); }
+.progress-bar { width:100%; height:2px; background:var(--border); margin-top:16px; display:none; }
+.progress-fill { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); width:0%; transition:width 0.3s; }
+.track-item { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); animation:slideIn 0.25s ease; }
+@keyframes slideIn { from{opacity:0;transform:translateX(-12px)} to{opacity:1;transform:translateX(0)} }
+.track-item:last-child { border-bottom:none; }
+.track-num { font-size:0.6rem; color:var(--muted); width:20px; text-align:right; flex-shrink:0; }
+.wave-wrap { display:flex; align-items:center; gap:2px; flex-shrink:0; }
+.wave-bar { width:3px; background:var(--accent); border-radius:2px; animation:wave 1.2s ease-in-out infinite; }
+@keyframes wave { 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(2.5)} }
+.play-mini-btn { background:rgba(200,255,0,0.1); border:1px solid rgba(200,255,0,0.25); color:var(--accent); font-family:var(--font-m); font-size:0.58rem; padding:3px 8px; cursor:pointer; border-radius:1px; flex-shrink:0; transition:all 0.2s; }
+.play-mini-btn:hover { background:var(--accent); color:var(--bg); }
+.track-name { flex:1; font-size:0.76rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.track-size { font-size:0.6rem; color:var(--muted); flex-shrink:0; }
+.track-remove { background:none; border:none; color:var(--muted); cursor:pointer; font-size:0.9rem; padding:4px; transition:color 0.2s; }
+.track-remove:hover { color:var(--accent2); }
+.release-type { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:16px; }
+.release-btn { background:var(--bg); border:1px solid var(--border2); color:var(--muted2); font-family:var(--font-m); font-size:0.62rem; letter-spacing:0.12em; text-transform:uppercase; padding:12px 8px; cursor:pointer; border-radius:1px; transition:all 0.2s; text-align:center; }
+.release-btn.selected { border-color:var(--accent); color:var(--accent); background:rgba(200,255,0,0.05); }
+.release-btn .rb-price { display:block; font-family:var(--font-d); font-size:1.2rem; color:var(--text); margin-top:4px; }
+.release-btn.selected .rb-price { color:var(--accent); }
+.fee-summary { background:var(--bg); border:1px solid var(--border); border-radius:2px; padding:13px; margin-bottom:12px; }
+.fee-row { display:flex; justify-content:space-between; align-items:center; padding:5px 0; font-size:0.7rem; border-bottom:1px solid var(--border); }
+.fee-row:last-child { border-bottom:none; }
+.fee-row .fee-label { color:var(--muted2); }
+.fee-row.total .fee-label { color:var(--text); font-weight:500; }
+.fee-row.total .fee-val { color:var(--gold); font-family:var(--font-d); font-size:1.2rem; }
+.cover-drop { border:1px dashed var(--muted); border-radius:2px; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; position:relative; overflow:hidden; min-height:160px; transition:border-color 0.2s; background:var(--bg); }
+.cover-drop:hover { border-color:var(--accent); }
+.cover-drop input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.cover-preview { width:100%; height:100%; object-fit:cover; position:absolute; inset:0; display:none; }
+.cover-drop-text { font-size:0.6rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); text-align:center; z-index:1; }
+.pay-btn { width:100%; background:var(--accent); color:var(--bg); border:none; font-family:var(--font-d); font-size:1.4rem; letter-spacing:0.15em; padding:14px; cursor:pointer; border-radius:2px; transition:background 0.2s, transform 0.1s; position:relative; overflow:hidden; }
+.pay-btn:hover { background:#d4ff1a; }
+.pay-btn:active { transform:scale(0.99); }
+.pay-btn:disabled { background:var(--border); color:var(--muted); cursor:not-allowed; }
+.payout-hint { display:flex; align-items:center; gap:10px; background:rgba(0,229,160,0.06); border:1px solid rgba(0,229,160,0.2); border-radius:2px; padding:10px 12px; margin-bottom:12px; font-size:0.63rem; color:var(--muted2); letter-spacing:0.06em; }
+
+/* ── PRICING ─────────────────────────────────────────────── */
+.pricing-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:32px; }
+.price-card { background:var(--surface); border:1px solid var(--border); border-radius:2px; padding:24px; position:relative; overflow:hidden; transition:border-color 0.2s, transform 0.2s; }
+.price-card:hover { border-color:var(--accent); transform:translateY(-2px); }
+.price-card.featured { border-color:var(--accent); }
+.price-card.featured::before { content:'POPULAR'; position:absolute; top:14px; right:-26px; background:var(--accent); color:var(--bg); font-size:0.5rem; letter-spacing:0.2em; padding:4px 38px; transform:rotate(45deg); }
+.price-icon { font-size:1.8rem; margin-bottom:12px; }
+.price-name { font-family:var(--font-d); font-size:1.3rem; letter-spacing:0.1em; margin-bottom:4px; }
+.price-desc { font-size:0.61rem; color:var(--muted); line-height:1.6; margin-bottom:16px; letter-spacing:0.06em; }
+.price-amount { font-family:var(--font-d); font-size:2.5rem; color:var(--accent); line-height:1; }
+.price-unit { font-size:0.57rem; color:var(--muted); letter-spacing:0.12em; text-transform:uppercase; margin-top:3px; }
+.price-divider { height:1px; background:var(--border); margin:16px 0; }
+.price-feature { font-size:0.66rem; color:var(--muted2); padding:4px 0; display:flex; align-items:center; gap:8px; letter-spacing:0.06em; }
+.price-feature::before { content:'→'; color:var(--accent); }
+.rate-table { background:var(--surface); border:1px solid var(--border); border-radius:2px; overflow:hidden; margin-bottom:32px; }
+.rate-header { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; padding:11px 16px; background:var(--surface2); border-bottom:1px solid var(--border); font-size:0.56rem; letter-spacing:0.18em; text-transform:uppercase; color:var(--muted); }
+.rate-row { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; padding:13px 16px; border-bottom:1px solid var(--border); font-size:0.76rem; align-items:center; transition:background 0.15s; }
+.rate-row:last-child { border-bottom:none; }
+.rate-row:hover { background:var(--surface2); }
+.tier-badge { display:inline-block; padding:2px 8px; border-radius:1px; font-size:0.55rem; letter-spacing:0.12em; text-transform:uppercase; }
+.t1{background:rgba(200,255,0,0.1);color:var(--accent);border:1px solid rgba(200,255,0,0.25)} .t2{background:rgba(0,212,255,0.1);color:var(--accent3);border:1px solid rgba(0,212,255,0.25)} .t3{background:rgba(255,210,52,0.1);color:var(--gold);border:1px solid rgba(255,210,52,0.25)} .t4{background:rgba(255,60,110,0.1);color:var(--accent2);border:1px solid rgba(255,60,110,0.25)}
+.rate-earn { color:var(--accent); font-weight:500; }
+
+/* ── PAYOUT PAGE ─────────────────────────────────────────── */
+.payout-method-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:24px; }
+.pm-card { background:var(--bg); border:1px solid var(--border2); border-radius:2px; padding:16px; cursor:pointer; transition:all 0.2s; text-align:center; }
+.pm-card:hover { border-color:var(--muted2); }
+.pm-card.selected { border-color:var(--accent); background:rgba(200,255,0,0.05); }
+.pm-card .pm-icon { font-size:1.6rem; margin-bottom:7px; }
+.pm-card .pm-name { font-size:0.62rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted2); }
+.pm-card.selected .pm-name { color:var(--accent); }
+.pm-card .pm-sub { font-size:0.52rem; color:var(--muted); margin-top:2px; }
+.payout-form-section { display:none; }
+.payout-form-section.active { display:block; }
+.account-connected { display:flex; align-items:center; gap:14px; background:rgba(0,229,160,0.07); border:1px solid rgba(0,229,160,0.25); border-radius:2px; padding:16px 18px; margin-bottom:18px; }
+.acc-icon { font-size:1.8rem; }
+.acc-info { flex:1; }
+.acc-name { font-size:0.84rem; margin-bottom:2px; }
+.acc-detail { font-size:0.6rem; color:var(--muted2); letter-spacing:0.1em; }
+.acc-status { font-size:0.55rem; letter-spacing:0.15em; text-transform:uppercase; color:var(--green); border:1px solid var(--green); padding:3px 9px; border-radius:1px; }
+.acc-edit { background:none; border:1px solid var(--border2); color:var(--muted2); font-family:var(--font-m); font-size:0.58rem; letter-spacing:0.12em; text-transform:uppercase; padding:5px 11px; cursor:pointer; border-radius:1px; transition:all 0.2s; }
+.acc-edit:hover { border-color:var(--accent); color:var(--accent); }
+.schedule-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:18px; }
+.sched-btn { background:var(--bg); border:1px solid var(--border2); color:var(--muted2); font-family:var(--font-m); font-size:0.62rem; letter-spacing:0.12em; text-transform:uppercase; padding:11px 6px; cursor:pointer; border-radius:1px; transition:all 0.2s; text-align:center; }
+.sched-btn .sf { font-family:var(--font-d); font-size:1rem; display:block; margin-bottom:2px; color:var(--text); }
+.sched-btn.selected { border-color:var(--accent); color:var(--accent); }
+.sched-btn.selected .sf { color:var(--accent); }
+.threshold-display { background:var(--bg); border:1px solid var(--border); border-radius:2px; padding:14px 18px; display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+.thr-label { font-size:0.58rem; color:var(--muted); letter-spacing:0.15em; text-transform:uppercase; }
+.thr-value { font-family:var(--font-d); font-size:1.5rem; color:var(--gold); }
+.save-btn { background:var(--accent); color:var(--bg); border:none; font-family:var(--font-d); font-size:1.4rem; letter-spacing:0.15em; padding:14px 36px; cursor:pointer; border-radius:2px; transition:background 0.2s, transform 0.1s; position:relative; overflow:hidden; }
+.save-btn:hover { background:#d4ff1a; }
+.payout-table { width:100%; border-collapse:collapse; }
+.payout-table th { text-align:left; font-size:0.55rem; letter-spacing:0.18em; text-transform:uppercase; color:var(--muted); padding:10px 13px; border-bottom:1px solid var(--border); background:var(--surface2); }
+.payout-table td { padding:13px; font-size:0.76rem; border-bottom:1px solid var(--border); }
+.payout-table tr:last-child td { border-bottom:none; }
+.payout-table tr:hover td { background:var(--surface2); }
+.payout-amount { font-family:var(--font-d); font-size:1.1rem; color:var(--accent); }
+.badge { display:inline-block; font-size:0.52rem; letter-spacing:0.14em; text-transform:uppercase; padding:3px 8px; border-radius:1px; }
+.badge-success{background:rgba(0,229,160,0.12);color:var(--green);border:1px solid rgba(0,229,160,0.25)} .badge-pending{background:rgba(255,210,52,0.12);color:var(--gold);border:1px solid rgba(255,210,52,0.25)} .badge-processing{background:rgba(0,212,255,0.12);color:var(--accent3);border:1px solid rgba(0,212,255,0.25)}
+
+/* ── DASHBOARD ───────────────────────────────────────────── */
+.dash-grid { display:grid; grid-template-columns:1fr 340px; gap:16px; }
+.bar-chart { display:flex; align-items:flex-end; gap:5px; height:76px; padding:0 4px; }
+.bar-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.bar-fill { width:100%; border-radius:2px 2px 0 0; }
+.bar-label { font-size:0.46rem; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; }
+.earn-item { display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--border); }
+.earn-item:last-child { border-bottom:none; }
+.earn-rank { font-family:var(--font-d); font-size:1.3rem; color:var(--border2); width:26px; flex-shrink:0; }
+.earn-info { flex:1; }
+.earn-name { font-size:0.77rem; margin-bottom:2px; }
+.earn-streams { font-size:0.57rem; color:var(--muted); letter-spacing:0.1em; }
+.earn-amount { font-family:var(--font-d); font-size:1.2rem; color:var(--accent); flex-shrink:0; }
+.payout-banner { display:flex; align-items:center; justify-content:space-between; background:rgba(0,229,160,0.07); border:1px solid rgba(0,229,160,0.2); border-radius:2px; padding:14px 20px; margin-bottom:18px; }
+.pb-left { display:flex; align-items:center; gap:12px; }
+.pb-icon { font-size:1.5rem; }
+.pb-label { font-size:0.58rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted2); margin-bottom:2px; }
+.pb-amount { font-family:var(--font-d); font-size:1.5rem; color:var(--green); }
+.pb-btn { background:var(--green); color:var(--bg); border:none; font-family:var(--font-d); font-size:0.95rem; letter-spacing:0.12em; padding:9px 22px; cursor:pointer; border-radius:2px; transition:opacity 0.2s; }
+.pb-btn:hover { opacity:0.85; }
+
+/* ── OWNER ADMIN ─────────────────────────────────────────── */
+.owner-banner { background:linear-gradient(135deg,rgba(176,106,255,0.08),rgba(176,106,255,0.02)); border:1px solid rgba(176,106,255,0.3); border-radius:2px; padding:18px 22px; margin-bottom:22px; display:flex; align-items:center; gap:14px; }
+.owner-banner-icon { font-size:2rem; }
+.owner-banner-title { font-family:var(--font-d); font-size:1.4rem; letter-spacing:0.1em; color:var(--purple); margin-bottom:2px; }
+.owner-banner-sub { font-size:0.6rem; color:var(--muted2); letter-spacing:0.1em; }
+.kpi-grid-6 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:20px; }
+.ad-config-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:18px; }
+.ad-type-card { background:var(--bg); border:1px solid var(--border2); border-radius:2px; padding:16px; cursor:pointer; transition:all 0.2s; }
+.ad-type-card:hover { border-color:var(--muted2); }
+.ad-type-card.on { border-color:var(--purple); background:rgba(176,106,255,0.05); }
+.ad-type-card-title { font-family:var(--font-d); font-size:1rem; letter-spacing:0.1em; margin-bottom:4px; }
+.ad-type-card.on .ad-type-card-title { color:var(--purple); }
+.ad-type-card-desc { font-size:0.6rem; color:var(--muted); letter-spacing:0.08em; line-height:1.5; margin-bottom:10px; }
+.ad-toggle { display:flex; align-items:center; gap:8px; font-size:0.62rem; color:var(--muted2); }
+.toggle-switch { width:34px; height:18px; background:var(--border2); border-radius:9px; position:relative; cursor:pointer; transition:background 0.2s; flex-shrink:0; }
+.toggle-switch.on { background:var(--purple); }
+.toggle-knob { width:14px; height:14px; background:var(--text); border-radius:50%; position:absolute; top:2px; left:2px; transition:transform 0.2s; }
+.toggle-switch.on .toggle-knob { transform:translateX(16px); }
+.owner-account-card { background:var(--surface); border:1px solid var(--border); border-radius:2px; padding:24px; margin-bottom:16px; }
+.owner-acct-connected { display:flex; align-items:center; gap:14px; background:rgba(176,106,255,0.07); border:1px solid rgba(176,106,255,0.25); border-radius:2px; padding:14px 16px; margin-bottom:14px; }
+.revenue-share { background:var(--bg); border:1px solid var(--border); border-radius:2px; padding:16px; margin-bottom:14px; }
+.rs-bar { height:16px; background:var(--border2); border-radius:2px; overflow:hidden; margin:10px 0; display:flex; }
+.rs-owner { background:var(--purple); transition:width 0.4s; }
+.rs-artist { background:var(--accent); transition:width 0.4s; }
+.rs-label { display:flex; justify-content:space-between; font-size:0.58rem; color:var(--muted); }
+
+/* ── PAYMENT MODAL ───────────────────────────────────────── */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.88); z-index:500; display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:opacity 0.2s; backdrop-filter:blur(6px); }
+.modal-overlay.open { opacity:1; pointer-events:all; }
+.modal { background:var(--surface); border:1px solid var(--border2); border-radius:2px; padding:34px; width:100%; max-width:420px; position:relative; transform:translateY(22px); transition:transform 0.3s cubic-bezier(.34,1.56,.64,1); }
+.modal-overlay.open .modal { transform:translateY(0); }
+.modal-close { position:absolute; top:12px; right:12px; background:none; border:none; color:var(--muted); font-size:1.1rem; cursor:pointer; padding:4px 8px; transition:color 0.2s; }
+.modal-close:hover { color:var(--text); }
+.modal-title { font-family:var(--font-d); font-size:1.8rem; letter-spacing:0.1em; margin-bottom:4px; }
+.modal-sub { font-size:0.58rem; color:var(--muted); letter-spacing:0.14em; margin-bottom:22px; text-transform:uppercase; }
+.modal-amount { text-align:center; padding:20px; background:var(--bg); border:1px solid var(--border); border-radius:2px; margin-bottom:20px; }
+.modal-amount .amt-label { font-size:0.56rem; color:var(--muted); letter-spacing:0.15em; text-transform:uppercase; margin-bottom:6px; }
+.modal-amount .amt-value { font-family:var(--font-d); font-size:3rem; color:var(--gold); line-height:1; }
+.modal-amount .amt-currency { font-size:0.6rem; color:var(--muted); letter-spacing:0.1em; margin-top:4px; }
+.modal-pm-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:16px; }
+.modal-pm-btn { background:var(--bg); border:1px solid var(--border2); color:var(--text); font-family:var(--font-m); font-size:0.68rem; padding:12px 8px; cursor:pointer; border-radius:1px; transition:all 0.2s; text-align:center; }
+.modal-pm-btn.selected { border-color:var(--accent); background:rgba(200,255,0,0.06); color:var(--accent); }
+.modal-pm-btn .pm-icon { font-size:1.2rem; display:block; margin-bottom:3px; }
+.modal-input { display:none; margin-bottom:14px; }
+.modal-input.show { display:block; }
+.modal-input label { display:block; font-size:0.55rem; letter-spacing:0.15em; text-transform:uppercase; color:var(--muted); margin-bottom:5px; }
+.modal-input input { width:100%; background:var(--bg); border:1px solid var(--border2); color:var(--text); font-family:var(--font-m); font-size:0.9rem; padding:10px 12px; border-radius:1px; outline:none; transition:border-color 0.2s; }
+.modal-input input:focus { border-color:var(--accent); }
+.payout-hint-modal { display:flex; align-items:center; gap:9px; background:rgba(0,229,160,0.06); border:1px solid rgba(0,229,160,0.2); border-radius:2px; padding:10px 13px; margin-bottom:14px; font-size:0.63rem; color:var(--muted2); }
+.confirm-btn { width:100%; background:var(--gold); color:var(--bg); border:none; font-family:var(--font-d); font-size:1.4rem; letter-spacing:0.12em; padding:14px; cursor:pointer; border-radius:2px; transition:opacity 0.2s; }
+.confirm-btn:hover { opacity:0.9; }
+.confirm-btn:disabled { background:var(--border); color:var(--muted); cursor:not-allowed; }
+
+/* ── STICKY PLAYER ───────────────────────────────────────── */
+.player-bar { position:fixed; bottom:0; left:0; right:0; background:rgba(10,10,10,0.97); border-top:1px solid var(--border2); backdrop-filter:blur(20px); display:flex; align-items:center; gap:14px; padding:10px 24px; z-index:200; transform:translateY(100%); transition:transform 0.35s cubic-bezier(.34,1.56,.64,1); }
+.player-bar.visible { transform:translateY(0); }
+body.player-open { padding-bottom:78px; }
+.player-cover { width:44px; height:44px; background:var(--surface2); border:1px solid var(--border); border-radius:2px; display:flex; align-items:center; justify-content:center; font-size:1.3rem; flex-shrink:0; overflow:hidden; }
+.player-cover img { width:100%; height:100%; object-fit:cover; }
+.player-info { width:170px; flex-shrink:0; min-width:0; }
+.player-title { font-size:0.76rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:2px; }
+.player-meta { font-size:0.56rem; color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; }
+.player-center { flex:1; display:flex; flex-direction:column; align-items:center; gap:5px; }
+.player-controls { display:flex; align-items:center; gap:7px; }
+.pctrl-btn { background:none; border:none; color:var(--muted2); font-size:1rem; cursor:pointer; padding:4px 7px; border-radius:1px; transition:color 0.15s; line-height:1; }
+.pctrl-btn:hover { color:var(--text); }
+.play-pause-btn { background:var(--accent); color:var(--bg)!important; width:32px; height:32px; border-radius:50%; padding:0; display:flex; align-items:center; justify-content:center; font-size:0.85rem; transition:background 0.15s, transform 0.1s; }
+.play-pause-btn:hover { background:#d4ff1a!important; transform:scale(1.06); }
+.player-progress-wrap { width:100%; display:flex; align-items:center; gap:7px; }
+.player-time { font-size:0.55rem; color:var(--muted); width:28px; flex-shrink:0; }
+.player-seekbar { flex:1; height:4px; background:var(--border2); border-radius:2px; cursor:pointer; position:relative; }
+.player-seekbar:hover { height:6px; }
+.player-seek-fill { height:100%; background:var(--accent); border-radius:2px; width:0%; pointer-events:none; }
+.player-seek-thumb { width:10px; height:10px; background:var(--accent); border-radius:50%; position:absolute; top:50%; transform:translateY(-50%); left:0%; pointer-events:none; margin-left:-5px; }
+.player-right { display:flex; align-items:center; gap:7px; flex-shrink:0; }
+.vol-bar { width:65px; height:4px; background:var(--border2); border-radius:2px; cursor:pointer; position:relative; }
+.vol-fill { height:100%; background:var(--muted2); border-radius:2px; }
+
+/* ── VIDEO MODAL ─────────────────────────────────────────── */
+.video-modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.92); z-index:600; display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:opacity 0.25s; backdrop-filter:blur(8px); }
+.video-modal-overlay.open { opacity:1; pointer-events:all; }
+.video-modal { background:var(--surface); border:1px solid var(--border2); border-radius:2px; padding:24px; width:100%; max-width:840px; position:relative; transform:scale(0.96); transition:transform 0.3s cubic-bezier(.34,1.56,.64,1); }
+.video-modal-overlay.open .video-modal { transform:scale(1); }
+.video-modal-close { position:absolute; top:10px; right:12px; background:none; border:none; color:var(--muted); font-size:1.1rem; cursor:pointer; padding:4px 8px; transition:color 0.2s; }
+.video-modal-close:hover { color:var(--text); }
+.video-modal-title { font-family:var(--font-d); font-size:1.3rem; letter-spacing:0.1em; margin-bottom:14px; }
+
+/* ── TOAST ───────────────────────────────────────────────── */
+.toast { position:fixed; bottom:88px; right:28px; font-family:var(--font-m); font-size:0.7rem; letter-spacing:0.08em; padding:13px 16px; border-radius:2px; transform:translateY(80px); opacity:0; transition:all 0.3s cubic-bezier(.34,1.56,.64,1); max-width:320px; z-index:9000; border-left:3px solid; background:var(--surface); line-height:1.5; }
+.toast.show { transform:translateY(0); opacity:1; }
+.toast.success{border-color:var(--green);color:var(--green)} .toast.error{border-color:var(--accent2);color:var(--accent2)} .toast.info{border-color:var(--accent3);color:var(--accent3)} .toast.warn{border-color:var(--gold);color:var(--gold)}
+
+@media(max-width:720px){
+  nav{padding:13px 16px;flex-wrap:wrap;gap:8px}
+  .page{padding:20px 16px}
+  .pricing-grid,.kpi-grid,.payout-method-grid,.schedule-grid,.kpi-grid-6{grid-template-columns:1fr 1fr}
+  .upload-layout,.dash-grid{grid-template-columns:1fr}
+  .field-row,.field-row-3,.af-row,.ad-config-grid{grid-template-columns:1fr}
+  .player-bar{padding:10px 12px;gap:10px}
+  .player-info{width:110px}
+  .vol-bar{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════ AUTH SCREEN ══════════ -->
+<div id="authScreen">
+  <div class="auth-wrap">
+    <div class="auth-logo">SOUND<span>DROP</span></div>
+    <div class="auth-tagline">Zambia's music platform · Sign up to continue</div>
+
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab" onclick="switchTab('login')">LOG IN</button>
+        <button class="auth-tab active" onclick="switchTab('signup')">SIGN UP</button>
+      </div>
+      <div class="auth-error" id="authError"></div>
+      <div class="auth-success" id="authSuccess"></div>
+
+      <!-- LOGIN -->
+      <div class="auth-form" id="loginForm">
+        <div class="af"><label>Email</label><input type="email" id="liEmail" placeholder="your@email.com" onkeydown="if(event.key==='Enter')doLogin()"></div>
+        <div class="af"><label>Password</label>
+          <div class="pw-wrap"><input type="password" id="liPw" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+          <button class="pw-eye" onclick="togglePw('liPw',this)">👁</button></div>
+        </div>
+        <button class="auth-btn" id="loginBtn" onclick="doLogin()"><div class="shimmer"></div>LOG IN</button>
+        <div class="auth-footer">No account? <a onclick="switchTab('signup')">Sign up free →</a></div>
+      </div>
+
+      <!-- SIGNUP -->
+      <div class="auth-form active" id="signupForm">
+        <div style="font-size:0.6rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">I am a…</div>
+        <div class="role-select" id="roleSelect">
+          <div class="role-card" id="roleArtist" onclick="selectRole('artist')">
+            <div class="role-icon">🎤</div>
+            <div class="role-name">Artist</div>
+            <div class="role-desc">Upload & sell music, earn from streams, manage releases</div>
+          </div>
+          <div class="role-card listener" id="roleListener" onclick="selectRole('listener')">
+            <div class="role-icon">🎧</div>
+            <div class="role-name">Listener</div>
+            <div class="role-desc">Discover, stream and download music to your library</div>
+          </div>
+        </div>
+        <div class="af-row">
+          <div class="af"><label>First Name</label><input type="text" id="suFirst" placeholder="First name"></div>
+          <div class="af"><label>Last Name</label><input type="text" id="suLast" placeholder="Last name"></div>
+        </div>
+        <div class="af" id="artistNameField" style="display:none"><label>Artist / Stage Name</label><input type="text" id="suArtist" placeholder="Your stage name"></div>
+        <div class="af"><label>Email</label><input type="email" id="suEmail" placeholder="your@email.com"></div>
+        <div class="af"><label>Password</label>
+          <div class="pw-wrap"><input type="password" id="suPw" placeholder="Min. 6 characters">
+          <button class="pw-eye" onclick="togglePw('suPw',this)">👁</button></div>
+        </div>
+        <div class="af"><label>Confirm Password</label>
+          <div class="pw-wrap"><input type="password" id="suPwC" placeholder="Repeat password" onkeydown="if(event.key==='Enter')doSignup()">
+          <button class="pw-eye" onclick="togglePw('suPwC',this)">👁</button></div>
+        </div>
+        <button class="auth-btn" id="signupBtn" onclick="doSignup()"><div class="shimmer"></div>CREATE ACCOUNT</button>
+        <div class="auth-footer">Already have an account? <a onclick="switchTab('login')">Log in →</a><br>
+        By signing up you agree to SOUNDDROP's Terms of Service.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ APP ══════════ -->
+<div id="appWrapper">
+
+<nav>
+  <div class="logo">SOUND<span>DROP</span></div>
+  <div class="nav-tabs" id="navTabs">
+    <!-- Tabs injected based on role -->
+  </div>
+  <div class="nav-user">
+    <div class="nav-info">
+      <div class="nav-name" id="navName">—</div>
+      <span class="nav-role-badge" id="navRoleBadge">—</span>
+    </div>
+    <div class="nav-avatar" id="navAvatar">?</div>
+    <button class="logout-btn" onclick="doLogout()">LOG OUT</button>
+  </div>
+</nav>
+
+<!-- ═══ BROWSE PAGE (all users) ═══ -->
+<div class="page active" id="page-browse">
+  <div class="browse-hero">
+    <div class="browse-hero-title">Discover <span>Zambian</span> Music</div>
+    <div class="browse-hero-sub">Stream · Download · Support your favourite artists</div>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Search songs, artists, genres…" oninput="filterTracks()">
+      <button onclick="filterTracks()">SEARCH</button>
+    </div>
+  </div>
+
+  <!-- Ad banner (shown to listeners) -->
+  <div class="ad-banner" id="adBannerTop" style="display:none">
+    <div class="ad-banner-icon">🎸</div>
+    <div class="ad-banner-content">
+      <div class="ad-banner-title">MTN Zambia Music Pack — Stream all you want</div>
+      <div class="ad-banner-sub">Get unlimited streaming for K29/month. No contract. Cancel anytime.</div>
+    </div>
+    <button class="ad-banner-cta" onclick="adClick('mtn_banner')">GET DEAL</button>
+  </div>
+
+  <div id="browseTracks" class="tracks-grid"></div>
+
+  <!-- Mid-page ad slot -->
+  <div class="ad-video-slot" id="adVideoSlot" style="display:none">
+    <div class="ad-video-inner" onclick="adClick('airtel_video')">
+      <div style="font-size:2.5rem">📺</div>
+      <div>
+        <div style="font-family:var(--font-d);font-size:1.4rem;letter-spacing:0.1em;color:var(--gold)">AIRTEL ZAMBIA</div>
+        <div style="font-size:0.66rem;color:var(--muted2);letter-spacing:0.1em;">Fastest 4G network · Click to learn more</div>
+      </div>
+    </div>
+    <div class="ad-skip" id="adSkipBtn" onclick="skipAd()">Skip ad in <span id="adCountdown">5</span>s</div>
+  </div>
+
+  <div id="browseTracksMore" class="tracks-grid"></div>
+</div>
+
+<!-- ═══ LISTENER LIBRARY ═══ -->
+<div class="page" id="page-mylib">
+  <div class="section-title">My Library</div>
+  <div class="section-sub">Tracks you've downloaded for offline listening</div>
+  <div id="libEmpty" style="text-align:center;padding:60px 20px;color:var(--muted)">
+    <div style="font-size:3.5rem;margin-bottom:16px">🎧</div>
+    <div style="font-family:var(--font-d);font-size:1.8rem;letter-spacing:0.1em;margin-bottom:8px;color:var(--muted2)">Empty Library</div>
+    <div style="font-size:0.68rem;letter-spacing:0.12em;margin-bottom:20px">Browse music and download tracks to listen offline</div>
+    <button class="save-btn" style="font-size:1.1rem;padding:11px 24px" onclick="showPage('browse')"><div class="shimmer"></div>BROWSE MUSIC →</button>
+  </div>
+  <div id="libList"></div>
+</div>
+
+<!-- ═══ PRICING PAGE (artist) ═══ -->
+<div class="page" id="page-pricing">
+  <div class="section-title">Artist Pricing</div>
+  <div class="section-sub">Pay once to publish · Earn every stream · Paid weekly to your bank</div>
+  <div class="pricing-grid">
+    <div class="price-card">
+      <div class="price-icon">🎵</div><div class="price-name">Single</div>
+      <div class="price-desc">One song, full distribution. Perfect for testing the waters.</div>
+      <div class="price-amount">K50</div><div class="price-unit">per song</div>
+      <div class="price-divider"></div>
+      <div class="price-feature">Instant distribution</div>
+      <div class="price-feature">Stream earnings from day one</div>
+      <div class="price-feature">Weekly bank transfer</div>
+    </div>
+    <div class="price-card featured">
+      <div class="price-icon">💿</div><div class="price-name">Album</div>
+      <div class="price-desc">Full album, unlimited tracks. Best value for serious artists.</div>
+      <div class="price-amount">K500</div><div class="price-unit">per album (all tracks)</div>
+      <div class="price-divider"></div>
+      <div class="price-feature">Unlimited tracks included</div>
+      <div class="price-feature">Priority indexing</div>
+      <div class="price-feature">Full earnings dashboard</div>
+      <div class="price-feature">Weekly bank transfer</div>
+    </div>
+    <div class="price-card">
+      <div class="price-icon">📀</div><div class="price-name">EP</div>
+      <div class="price-desc">Up to 6 songs. Great for EPs, mixtapes and short releases.</div>
+      <div class="price-amount">K200</div><div class="price-unit">per EP (up to 6 tracks)</div>
+      <div class="price-divider"></div>
+      <div class="price-feature">Up to 6 tracks</div>
+      <div class="price-feature">Stream earnings from day one</div>
+      <div class="price-feature">Weekly bank transfer</div>
+    </div>
+  </div>
+  <div class="section-title" style="font-size:1.5rem;margin-bottom:4px">Streaming Rates</div>
+  <div class="section-sub" style="margin-bottom:16px">Tiered rates paid weekly to your registered bank account</div>
+  <div class="rate-table">
+    <div class="rate-header"><div>Tier</div><div>Monthly Streams</div><div>Rate / Stream</div><div>Est. Monthly</div></div>
+    <div class="rate-row"><div><span class="tier-badge t1">Starter</span></div><div>0 – 10,000</div><div class="rate-earn">K 0.05</div><div>Up to K500</div></div>
+    <div class="rate-row"><div><span class="tier-badge t2">Rising</span></div><div>10,001 – 50,000</div><div class="rate-earn">K 0.08</div><div>K800 – K4,000</div></div>
+    <div class="rate-row"><div><span class="tier-badge t3">Gold</span></div><div>50,001 – 200,000</div><div class="rate-earn">K 0.12</div><div>K6,000 – K24,000</div></div>
+    <div class="rate-row"><div><span class="tier-badge t4">Platinum</span></div><div>200,000+</div><div class="rate-earn">K 0.18</div><div>K36,000+</div></div>
+  </div>
+  <div style="text-align:center"><button class="save-btn" onclick="showPage('upload')"><div class="shimmer"></div>START UPLOADING →</button></div>
+</div>
+
+<!-- ═══ UPLOAD PAGE (artist only) ═══ -->
+<div class="page" id="page-upload">
+  <div class="section-title">Upload Music</div>
+  <div class="section-sub">Drop tracks · Fill details · Pay & publish</div>
+  <div class="upload-layout">
+    <div class="upload-left">
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="audioInput" accept="audio/*,video/*" multiple>
+        <span class="drop-icon">♫</span>
+        <div class="drop-title">Drop Tracks or Videos</div>
+        <div class="drop-sub">or click to browse · <strong>MP3, WAV, FLAC, MP4</strong></div>
+        <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <div class="panel" id="trackPanel" style="display:none">
+        <div class="panel-title">Tracks</div>
+        <div id="trackItems"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Release Info</div>
+        <div class="field"><label>Release Title</label><input type="text" id="releaseTitle" placeholder="Album / Single / EP title"></div>
+        <div class="field-row">
+          <div class="field"><label>Artist Name</label><input type="text" id="releaseArtist" placeholder="Your artist name"></div>
+          <div class="field"><label>Year</label><input type="number" value="2025" min="1900" max="2099"></div>
+        </div>
+        <div class="field"><label>Genre</label>
+          <select><option>— Genre —</option><option>Afrobeats</option><option>Zambian Music</option><option>Hip-Hop / Rap</option><option>R&B / Soul</option><option>Pop</option><option>Gospel</option><option>Electronic</option><option>Jazz</option><option>Other</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="upload-right">
+      <div class="panel">
+        <div class="panel-title">Cover Art</div>
+        <div class="cover-drop">
+          <input type="file" id="coverInput" accept="image/*">
+          <img class="cover-preview" id="coverPreview" alt="">
+          <div class="cover-drop-text" id="coverText"><div style="font-size:1.8rem;margin-bottom:7px">🎨</div><div>Drop image</div><div style="margin-top:3px;opacity:0.4">1:1 ratio</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Release Type</div>
+        <div class="release-type">
+          <button class="release-btn" onclick="selRelease('single',this)">🎵 Single<span class="rb-price">K50</span></button>
+          <button class="release-btn" onclick="selRelease('ep',this)">📀 EP<span class="rb-price">K200</span></button>
+          <button class="release-btn selected" onclick="selRelease('album',this)">💿 Album<span class="rb-price">K500</span></button>
+        </div>
+        <div class="fee-summary">
+          <div class="fee-row"><span class="fee-label">Type</span><span class="fee-val" id="feeType">Album</span></div>
+          <div class="fee-row"><span class="fee-label">Upload Fee</span><span class="fee-val" id="feeAmt">K500</span></div>
+          <div class="fee-row"><span class="fee-label">Tracks</span><span class="fee-val" id="feeTracks">0</span></div>
+          <div class="fee-row total"><span class="fee-label">Total Due</span><span class="fee-val" id="feeTotal">K500</span></div>
+        </div>
+        <div class="payout-hint" id="payoutHint">
+          <div>💸</div><div id="payoutHintTxt">No payout account set. <span style="color:var(--accent3);cursor:pointer;text-decoration:underline" onclick="showPage('payout')">Set up →</span></div>
+        </div>
+        <button class="pay-btn" onclick="openPayModal()"><div class="shimmer"></div>PAY & PUBLISH</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ARTIST DASHBOARD ═══ -->
+<div class="page" id="page-dashboard">
+  <div class="section-title">Artist Dashboard</div>
+  <div class="section-sub">Your streaming revenue and earnings overview</div>
+  <div class="payout-banner">
+    <div class="pb-left"><div class="pb-icon">💰</div>
+      <div><div class="pb-label">Available for Payout</div><div class="pb-amount" id="pbAmt">K 13,480</div></div>
+    </div>
+    <button class="pb-btn" onclick="reqPayout()">REQUEST PAYOUT</button>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi-card k1"><div class="kpi-label">Total Streams</div><div class="kpi-value">124,830</div><div class="kpi-delta">↑ +12,400 this month</div></div>
+    <div class="kpi-card k2"><div class="kpi-label">Gross Earnings</div><div class="kpi-value">K 13,480</div><div class="kpi-sub">At current rates</div></div>
+    <div class="kpi-card k3"><div class="kpi-label">Total Paid Out</div><div class="kpi-value" id="dashPaid">K 0</div><div class="kpi-sub">To your bank</div></div>
+    <div class="kpi-card k4"><div class="kpi-label">Payout Account</div><div class="kpi-value" style="font-size:1rem;margin-top:4px" id="dashAcct">Not set</div><div class="kpi-sub" id="dashAcctSub">Set up in Payouts →</div></div>
+  </div>
+  <div class="dash-grid">
+    <div class="panel"><div class="panel-title">Monthly Streams</div><div class="bar-chart" id="barChart"></div><div style="height:1px;background:var(--border);margin:10px 0 6px"></div><div style="font-size:0.56rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase">Last 8 months</div></div>
+    <div class="panel"><div class="panel-title">Top Tracks</div><div id="topTracks"></div></div>
+  </div>
+</div>
+
+<!-- ═══ ARTIST PAYOUTS ═══ -->
+<div class="page" id="page-payout">
+  <div class="section-title">Payout Settings</div>
+  <div class="section-sub">Weekly earnings sent directly to your bank account</div>
+  <div class="account-connected" id="acctConnected" style="display:none">
+    <div class="acc-icon" id="acctIcon">🏦</div>
+    <div class="acc-info"><div class="acc-name" id="acctName">—</div><div class="acc-detail" id="acctDetail">—</div></div>
+    <span class="acc-status">✓ ACTIVE</span>
+    <button class="acc-edit" onclick="editAcct()">Change</button>
+  </div>
+  <div id="payoutSetupForm">
+    <div class="panel">
+      <div class="panel-title">Bank Account</div>
+      <div class="field"><label>Account Holder Full Name</label><input type="text" id="bankName" placeholder="Full name as on bank account"></div>
+      <div class="field-row">
+        <div class="field"><label>Bank Name</label>
+          <select id="bankSel">
+            <option>Zanaco</option><option>FNB Zambia</option><option>Stanbic Bank Zambia</option>
+            <option>Standard Chartered Zambia</option><option>Absa Bank Zambia</option>
+            <option>Atlas Mara Zambia</option><option>Bank of China Zambia</option>
+            <option>Indo-Zambia Bank</option><option>UBA Zambia</option><option>Access Bank Zambia</option><option>Other</option>
+          </select>
+        </div>
+        <div class="field"><label>Branch</label><input type="text" id="bankBranch" placeholder="Branch name e.g. Cairo Road"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Account Number</label><input type="text" id="bankAcct" placeholder="Account number" oninput="this.value=this.value.replace(/\D/g,'')"></div>
+        <div class="field"><label>Account Type</label>
+          <select id="bankType"><option>Savings Account</option><option>Current Account</option><option>Business Account</option></select>
+        </div>
+      </div>
+      <div class="field"><label>National ID / TPIN</label><input type="text" id="bankTpin" placeholder="NRC or TPIN number"></div>
+      <div style="background:rgba(0,212,255,0.06);border:1px solid rgba(0,212,255,0.2);border-radius:2px;padding:11px 13px;font-size:0.63rem;color:var(--muted2);line-height:1.6;margin-top:4px">🔒 Your bank details are encrypted and used only to send your weekly streaming earnings.</div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Payout Schedule</div>
+      <div class="schedule-grid">
+        <button class="sched-btn" onclick="selSched(this,'daily')"><span class="sf">Daily</span>Every day</button>
+        <button class="sched-btn selected" onclick="selSched(this,'weekly')"><span class="sf">Weekly</span>Every Monday</button>
+        <button class="sched-btn" onclick="selSched(this,'monthly')"><span class="sf">Monthly</span>1st of month</button>
+        <button class="sched-btn" onclick="selSched(this,'manual')"><span class="sf">Manual</span>On request</button>
+      </div>
+      <div class="threshold-display">
+        <div><div class="thr-label">Minimum Payout Threshold</div><div style="font-size:0.58rem;color:var(--muted);margin-top:2px">Earnings must reach this before payout is triggered</div></div>
+        <div><div class="thr-value" id="thrVal">K 100</div>
+          <div style="display:flex;gap:6px;margin-top:5px;justify-content:flex-end">
+            <button onclick="adjThr(-50)" style="background:var(--border2);border:none;color:var(--text);padding:3px 11px;cursor:pointer;border-radius:1px;font-family:var(--font-m)">−</button>
+            <button onclick="adjThr(50)" style="background:var(--border2);border:none;color:var(--text);padding:3px 11px;cursor:pointer;border-radius:1px;font-family:var(--font-m)">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="save-btn" onclick="saveAcct()"><div class="shimmer"></div>SAVE PAYOUT ACCOUNT</button>
+  </div>
+  <div class="panel" style="margin-top:22px">
+    <div class="panel-title">Payout History</div>
+    <table class="payout-table">
+      <thead><tr><th>Date</th><th>Amount</th><th>Bank</th><th>Reference</th><th>Status</th></tr></thead>
+      <tbody id="payHist"><tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;font-size:0.7rem">No payouts yet.</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══ OWNER ADMIN PAGE ═══ -->
+<div class="page" id="page-owner">
+  <div class="owner-banner">
+    <div class="owner-banner-icon">👑</div>
+    <div><div class="owner-banner-title">OWNER ADMIN PANEL</div><div class="owner-banner-sub">Manage ad revenue, platform settings and owner payouts</div></div>
+  </div>
+
+  <div class="kpi-grid-6">
+    <div class="kpi-card k5"><div class="kpi-label">Ad Revenue (Total)</div><div class="kpi-value" id="ownerAdRev">K 4,820</div><div class="kpi-sub">From all ad placements</div></div>
+    <div class="kpi-card k6"><div class="kpi-label">Ad Revenue (Month)</div><div class="kpi-value" id="ownerAdMonth">K 1,240</div><div class="kpi-delta">↑ +18% vs last month</div></div>
+    <div class="kpi-card k1"><div class="kpi-label">Total Users</div><div class="kpi-value" id="ownerUsers">342</div><div class="kpi-sub" id="ownerUserSub">Artists + Listeners</div></div>
+    <div class="kpi-card k2"><div class="kpi-label">Total Streams</div><div class="kpi-value">1.2M</div><div class="kpi-delta">↑ +85K this month</div></div>
+    <div class="kpi-card k3"><div class="kpi-label">Platform Revenue</div><div class="kpi-value">K 24,500</div><div class="kpi-sub">Upload fees collected</div></div>
+    <div class="kpi-card k4"><div class="kpi-label">Owner Paid Out</div><div class="kpi-value" id="ownerPaidOut">K 0</div><div class="kpi-sub">To owner account</div></div>
+  </div>
+
+  <!-- Revenue split -->
+  <div class="panel">
+    <div class="panel-title">Revenue Split</div>
+    <div class="revenue-share">
+      <div style="font-size:0.6rem;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:6px">Ad Revenue Distribution</div>
+      <div class="rs-bar">
+        <div class="rs-owner" id="rsOwner" style="width:70%"></div>
+        <div class="rs-artist" id="rsArtist" style="width:30%"></div>
+      </div>
+      <div class="rs-label">
+        <div>👑 Owner: <strong id="rsOwnerPct" style="color:var(--purple)">70%</strong></div>
+        <div>🎤 Artists pool: <strong id="rsArtistPct" style="color:var(--accent)">30%</strong></div>
+      </div>
+      <div style="margin-top:10px;display:flex;align-items:center;gap:10px">
+        <input type="range" id="splitSlider" min="50" max="100" value="70" style="flex:1;accent-color:var(--purple)" oninput="updateSplit(this.value)">
+        <span style="font-size:0.62rem;color:var(--muted)">Drag to adjust</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ad management -->
+  <div class="panel">
+    <div class="panel-title">Ad Placements</div>
+    <div class="ad-config-grid">
+      <div class="ad-type-card on" id="adCardBanner">
+        <div class="ad-type-card-title">Banner Ads</div>
+        <div class="ad-type-card-desc">Horizontal banners shown between track listings. Low intrusion, high visibility.</div>
+        <div class="ad-toggle"><div class="toggle-switch on" id="toggleBanner" onclick="toggleAd('banner')"><div class="toggle-knob"></div></div><span id="lblBanner">Enabled</span></div>
+      </div>
+      <div class="ad-type-card on" id="adCardVideo">
+        <div class="ad-type-card-title">Video / Interstitial Ads</div>
+        <div class="ad-type-card-desc">Short video ads shown after every 3 tracks. Higher CPM. Skippable after 5s.</div>
+        <div class="ad-toggle"><div class="toggle-switch on" id="toggleVideo" onclick="toggleAd('video')"><div class="toggle-knob"></div></div><span id="lblVideo">Enabled</span></div>
+      </div>
+      <div class="ad-type-card" id="adCardAudio">
+        <div class="ad-type-card-title">Audio Ads</div>
+        <div class="ad-type-card-desc">15-second audio ads played between songs. Least intrusive for listeners.</div>
+        <div class="ad-toggle"><div class="toggle-switch" id="toggleAudio" onclick="toggleAd('audio')"><div class="toggle-knob"></div></div><span id="lblAudio">Disabled</span></div>
+      </div>
+      <div class="ad-type-card" id="adCardSponsored">
+        <div class="ad-type-card-title">Sponsored Tracks</div>
+        <div class="ad-type-card-desc">Promoted tracks appear at the top of browse results. Premium placement.</div>
+        <div class="ad-toggle"><div class="toggle-switch" id="toggleSponsored" onclick="toggleAd('sponsored')"><div class="toggle-knob"></div></div><span id="lblSponsored">Disabled</span></div>
+      </div>
+    </div>
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:2px;padding:14px 16px;font-size:0.7rem;color:var(--muted2)">
+      💡 <strong style="color:var(--text)">Estimated monthly ad revenue at current traffic:</strong>
+      <span id="estAdRev" style="color:var(--purple);font-family:var(--font-d);font-size:1rem;margin-left:8px">K 1,800 – K 3,200</span>
+    </div>
+  </div>
+
+  <!-- Owner payout account -->
+  <div class="panel">
+    <div class="panel-title">Owner Payout Account</div>
+    <div class="owner-acct-connected" id="ownerAcctConnected" style="display:none">
+      <div style="font-size:1.8rem" id="ownerAcctIcon">🏦</div>
+      <div style="flex:1"><div style="font-size:0.84rem;margin-bottom:2px" id="ownerAcctName">—</div><div style="font-size:0.6rem;color:var(--muted2);letter-spacing:0.1em" id="ownerAcctDetail">—</div></div>
+      <span style="font-size:0.55rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--purple);border:1px solid var(--purple);padding:3px 9px;border-radius:1px">✓ ACTIVE</span>
+      <button class="acc-edit" onclick="editOwnerAcct()">Change</button>
+    </div>
+    <div id="ownerAcctForm">
+      <div class="field-row">
+        <div class="field"><label>Account Holder Name</label><input type="text" id="ownerBankName" placeholder="Owner full name"></div>
+        <div class="field"><label>Bank</label>
+          <select id="ownerBankSel"><option>Zanaco</option><option>FNB Zambia</option><option>Stanbic Bank Zambia</option><option>Standard Chartered Zambia</option><option>Absa Bank Zambia</option><option>Other</option></select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Account Number</label><input type="text" id="ownerBankAcct" placeholder="Account number" oninput="this.value=this.value.replace(/\D/g,'')"></div>
+        <div class="field"><label>Account Type</label><select id="ownerBankType"><option>Business Account</option><option>Current Account</option><option>Savings Account</option></select></div>
+      </div>
+      <button class="save-btn" onclick="saveOwnerAcct()" style="margin-top:4px"><div class="shimmer"></div>SAVE OWNER ACCOUNT</button>
+    </div>
+    <div style="margin-top:18px;display:flex;gap:10px;align-items:center">
+      <button class="pay-btn" onclick="ownerWithdraw()" style="max-width:280px"><div class="shimmer"></div>WITHDRAW AD REVENUE</button>
+      <div style="font-size:0.62rem;color:var(--muted);letter-spacing:0.08em">Available: <strong style="color:var(--purple);font-family:var(--font-d);font-size:1.1rem" id="ownerAvail">K 4,820</strong></div>
+    </div>
+  </div>
+
+  <!-- Ad revenue history -->
+  <div class="panel">
+    <div class="panel-title">Ad Revenue History</div>
+    <table class="payout-table">
+      <thead><tr><th>Date</th><th>Ad Type</th><th>Impressions</th><th>Revenue</th><th>Status</th></tr></thead>
+      <tbody id="adRevHist">
+        <tr><td>20 Feb 2026</td><td>Banner · MTN Zambia</td><td>14,200</td><td><span class="payout-amount">K 710</span></td><td><span class="badge badge-success">✓ PAID</span></td></tr>
+        <tr><td>13 Feb 2026</td><td>Video · Airtel Zambia</td><td>8,600</td><td><span class="payout-amount">K 1,290</span></td><td><span class="badge badge-success">✓ PAID</span></td></tr>
+        <tr><td>6 Feb 2026</td><td>Banner · Shoprite ZM</td><td>11,400</td><td><span class="payout-amount">K 570</span></td><td><span class="badge badge-success">✓ PAID</span></td></tr>
+        <tr><td>1 Feb 2026</td><td>Video · Zambeef</td><td>9,800</td><td><span class="payout-amount">K 2,250</span></td><td><span class="badge badge-success">✓ PAID</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</div><!-- /appWrapper -->
+
+<!-- PAYMENT MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">Pay & Publish</div>
+    <div class="modal-sub">Upload fee · Secure checkout</div>
+    <div class="modal-amount">
+      <div class="amt-label">Amount Due</div>
+      <div class="amt-value" id="modalAmt">K500</div>
+      <div class="amt-currency">Zambian Kwacha (ZMW)</div>
+    </div>
+    <div style="font-size:0.56rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);margin-bottom:9px">Payment Method</div>
+    <div class="modal-pm-grid">
+      <button class="modal-pm-btn selected" onclick="selModalPM(this,'airtel')"><span class="pm-icon">📱</span>Airtel Money</button>
+      <button class="modal-pm-btn" onclick="selModalPM(this,'mtn')"><span class="pm-icon">📲</span>MTN Mobile</button>
+      <button class="modal-pm-btn" onclick="selModalPM(this,'zanaco')"><span class="pm-icon">🏦</span>Zanaco Bank</button>
+      <button class="modal-pm-btn" onclick="selModalPM(this,'card')"><span class="pm-icon">💳</span>Visa / Card</button>
+    </div>
+    <div class="modal-input show" id="modalPhoneWrap">
+      <label>Mobile Number</label>
+      <input type="tel" id="modalPhone" placeholder="+260 97 123 4567">
+    </div>
+    <div class="payout-hint-modal" id="modalPayoutHint" style="display:none">
+      <div>💸</div><div id="modalPayoutHintTxt">Earnings will be sent to your bank account.</div>
+    </div>
+    <button class="confirm-btn" id="confirmBtn" onclick="confirmPay()">CONFIRM & PAY K<span id="confirmAmt">500</span></button>
+  </div>
+</div>
+
+<!-- VIDEO MODAL -->
+<div class="video-modal-overlay" id="videoModalOverlay" onclick="closeVideo()">
+  <div class="video-modal" onclick="event.stopPropagation()">
+    <button class="video-modal-close" onclick="closeVideo()">✕</button>
+    <div class="video-modal-title" id="videoTitle">Video Player</div>
+    <video id="videoPlayer" controls style="width:100%;border-radius:2px;background:#000;max-height:68vh"></video>
+  </div>
+</div>
+
+<!-- STICKY PLAYER -->
+<div class="player-bar" id="playerBar">
+  <audio id="audioPlayer" preload="none"></audio>
+  <div class="player-cover" id="playerCover">♫</div>
+  <div class="player-info">
+    <div class="player-title" id="playerTitle">—</div>
+    <div class="player-meta" id="playerMeta">No track loaded</div>
+  </div>
+  <div class="player-center">
+    <div class="player-controls">
+      <button class="pctrl-btn" onclick="prevTrack()">⏮</button>
+      <button class="pctrl-btn play-pause-btn" id="playPauseBtn" onclick="togglePlay()">▶</button>
+      <button class="pctrl-btn" onclick="nextTrack()">⏭</button>
+    </div>
+    <div class="player-progress-wrap">
+      <span class="player-time" id="currentTime">0:00</span>
+      <div class="player-seekbar" id="seekBar" onclick="seekTo(event)">
+        <div class="player-seek-fill" id="seekFill"></div>
+        <div class="player-seek-thumb" id="seekThumb"></div>
+      </div>
+      <span class="player-time" id="totalTime">0:00</span>
+    </div>
+  </div>
+  <div class="player-right">
+    <button class="pctrl-btn" onclick="toggleMute()" id="muteBtn">🔊</button>
+    <div class="vol-bar" onclick="setVol(event)"><div class="vol-fill" id="volFill" style="width:80%"></div></div>
+    <button class="pctrl-btn" onclick="openVideo()" id="vidPopBtn" style="display:none;color:var(--accent3)">🎬</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════ STATE ══════════════
+const OWNER_EMAIL = 'owner@sounddrop.zm'; // The app owner account
+const users = [
+  { email: OWNER_EMAIL, password: 'owner123', first: 'App', last: 'Owner', role: 'owner', artist: 'SOUNDDROP Admin' }
+];
+let currentUser = null;
+let tracks = [];
+let library = []; // listener downloaded tracks
+let selectedRelease = { type: 'album', label: 'Album', fee: 500 };
+let payoutAccount = null;
+let ownerAccount = null;
+let payoutSchedule = 'weekly';
+let thrVal = 100;
+let totalEarnings = 13480;
+let totalPaidOut = 0;
+let ownerAdRevenue = 4820;
+let ownerPaidOut = 0;
+let payoutHistory = [];
+let selectedRole = null;
+let selectedModalPM = 'airtel';
+let adBannerEnabled = true;
+let adVideoEnabled = true;
+let adAudioEnabled = false;
+let adSponsoredEnabled = false;
+let adClickRevenue = 0;
+let selectedSched = 'weekly';
+let playQueue = []; // unified play queue
+let currentIdx = -1;
+let isPlaying = false;
+let currentIsVideo = false;
+let streamsThisSession = {};
+
+// Demo music catalog
+const catalog = [
+  { id:1, name:'Copper City Nights', artist:'Kafue MC', genre:'Zambian Music', streams:68400, cover:'🎵', url:null },
+  { id:2, name:'Lusaka Love Story', artist:'Zanda B', genre:'Afrobeats', streams:51200, cover:'🎶', url:null },
+  { id:3, name:'Copperbelt Groove', artist:'Ndola Kings', genre:'Zambian Music', streams:44800, cover:'🎸', url:null },
+  { id:4, name:'Summer Anthem 2025', artist:'Kafue MC', genre:'Hip-Hop / Rap', streams:31200, cover:'🔥', url:null },
+  { id:5, name:'Blessings', artist:'Gospel Fire', genre:'Gospel', streams:28600, cover:'✝️', url:null },
+  { id:6, name:'Cold Season', artist:'Zanda B', genre:'R&B / Soul', streams:25230, cover:'❄️', url:null },
+  { id:7, name:'Vibez Only', artist:'Livingstone Beats', genre:'Electronic', streams:19800, cover:'⚡', url:null },
+  { id:8, name:'Mama Africa', artist:'Chipata Soul', genre:'Afrobeats', streams:16500, cover:'🌍', url:null },
+];
+let catalogWithUploads = [...catalog];
+let trackVideoCounter = 0; // for ad after every 3 tracks
+
+const audioEl = document.getElementById('audioPlayer');
+const videoEl = document.getElementById('videoPlayer');
+
+// ══════════════ AUTH ══════════════
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach(t => {
+    const fn = t.getAttribute('onclick') || '';
+    t.classList.toggle('active', fn.includes("'"+tab+"'"));
+  });
+  document.getElementById('loginForm').classList.toggle('active', tab==='login');
+  document.getElementById('signupForm').classList.toggle('active', tab==='signup');
+  clearAuthMsg();
+}
+
+function clearAuthMsg() {
+  document.getElementById('authError').classList.remove('show');
+  document.getElementById('authSuccess').classList.remove('show');
+}
+
+function showAuthErr(msg) { const e=document.getElementById('authError'); e.textContent=msg; e.classList.add('show'); }
+function showAuthOk(msg) { const e=document.getElementById('authSuccess'); e.textContent=msg; e.classList.add('show'); }
+
+function togglePw(id, btn) {
+  const i=document.getElementById(id);
+  i.type = i.type==='password' ? 'text' : 'password';
+  btn.textContent = i.type==='password' ? '👁' : '🙈';
+}
+
+function selectRole(role) {
+  selectedRole = role;
+  document.getElementById('roleArtist').classList.toggle('selected', role==='artist');
+  document.getElementById('roleListener').classList.toggle('selected', role==='listener');
+  document.getElementById('artistNameField').style.display = role==='artist' ? 'block' : 'none';
+}
+
+function doLogin() {
+  clearAuthMsg();
+  const email = document.getElementById('liEmail').value.trim().toLowerCase();
+  const pw = document.getElementById('liPw').value;
+  if (!email || !pw) { showAuthErr('Please enter your email and password.'); return; }
+  const user = users.find(u => u.email===email && u.password===pw);
+  if (!user) { showAuthErr('Incorrect email or password. Please try again.'); return; }
+  const btn = document.getElementById('loginBtn');
+  btn.disabled=true; btn.textContent='Logging in…';
+  setTimeout(() => { btn.disabled=false; btn.innerHTML='<div class="shimmer"></div>LOG IN'; loginSuccess(user); }, 800);
+}
+
+function doSignup() {
+  clearAuthMsg();
+  if (!selectedRole) { showAuthErr('Please select your account type: Artist or Listener.'); return; }
+  const first=document.getElementById('suFirst').value.trim();
+  const last=document.getElementById('suLast').value.trim();
+  const artist=selectedRole==='artist' ? document.getElementById('suArtist').value.trim() : '';
+  const email=document.getElementById('suEmail').value.trim().toLowerCase();
+  const pw=document.getElementById('suPw').value;
+  const pwc=document.getElementById('suPwC').value;
+  if (!first||!last) { showAuthErr('Please enter your first and last name.'); return; }
+  if (selectedRole==='artist' && !artist) { showAuthErr('Please enter your artist/stage name.'); return; }
+  if (!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showAuthErr('Please enter a valid email address.'); return; }
+  if (users.find(u=>u.email===email)) { showAuthErr('An account with this email already exists. Log in instead.'); return; }
+  if (pw.length<6) { showAuthErr('Password must be at least 6 characters.'); return; }
+  if (pw!==pwc) { showAuthErr('Passwords do not match.'); return; }
+  const btn=document.getElementById('signupBtn');
+  btn.disabled=true; btn.textContent='Creating account…';
+  setTimeout(() => {
+    btn.disabled=false; btn.innerHTML='<div class="shimmer"></div>CREATE ACCOUNT';
+    const newUser={ email, password:pw, first, last, artist, role: selectedRole };
+    users.push(newUser);
+    switchTab('login');
+    document.getElementById('liEmail').value=email;
+    showAuthOk('✓ Account created! Please log in with your new credentials.');
+  }, 900);
+}
+
+function loginSuccess(user) {
+  currentUser=user;
+  const screen=document.getElementById('authScreen');
+  screen.classList.add('hiding');
+  setTimeout(() => {
+    screen.style.display='none';
+    document.getElementById('appWrapper').classList.add('visible');
+    buildNav(user.role);
+    // Nav badge
+    const initials = (user.first[0]+(user.last[0]||'')).toUpperCase();
+    document.getElementById('navAvatar').textContent=initials;
+    document.getElementById('navAvatar').className='nav-avatar '+(user.role==='owner'?'owner':user.role==='artist'?'':'listener');
+    document.getElementById('navName').textContent=user.artist||user.first+' '+user.last;
+    const badgeEl=document.getElementById('navRoleBadge');
+    badgeEl.textContent=user.role==='owner'?'👑 Owner':user.role==='artist'?'🎤 Artist':'🎧 Listener';
+    badgeEl.className='nav-role-badge '+(user.role==='owner'?'badge-owner':user.role==='artist'?'badge-artist':'badge-listener');
+    // Pre-fill artist name in upload
+    if (user.role==='artist') document.getElementById('releaseArtist').value=user.artist||'';
+    buildBrowse();
+    if (user.role==='listener') showAds(true);
+    showToast('Welcome, '+user.first+'! '+(user.role==='listener'?'🎧':user.role==='owner'?'👑':'🎤'), 'success');
+  }, 400);
+}
+
+function doLogout() {
+  currentUser=null; tracks=[]; library=[];
+  audioEl.pause(); audioEl.src='';
+  videoEl.pause(); videoEl.src='';
+  isPlaying=false; playQueue=[];
+  document.getElementById('playerBar').classList.remove('visible');
+  document.body.classList.remove('player-open');
+  const screen=document.getElementById('authScreen');
+  document.getElementById('appWrapper').classList.remove('visible');
+  screen.style.display='flex'; screen.classList.remove('hiding');
+  document.getElementById('liEmail').value='';
+  document.getElementById('liPw').value='';
+  document.getElementById('suFirst').value='';
+  document.getElementById('suLast').value='';
+  document.getElementById('suArtist').value='';
+  document.getElementById('suEmail').value='';
+  document.getElementById('suPw').value='';
+  document.getElementById('suPwC').value='';
+  selectedRole=null;
+  document.getElementById('roleArtist').classList.remove('selected');
+  document.getElementById('roleListener').classList.remove('selected');
+  document.getElementById('artistNameField').style.display='none';
+  clearAuthMsg();
+  switchTab('signup');
+}
+
+// ══════════════ NAV ══════════════
+function buildNav(role) {
+  const tabs=document.getElementById('navTabs');
+  let html='';
+  if (role==='owner') {
+    html=`
+      <button class="nav-tab active" onclick="showPage('browse')">Browse</button>
+      <button class="nav-tab owner-only" onclick="showPage('owner')">👑 Admin</button>`;
+  } else if (role==='artist') {
+    html=`
+      <button class="nav-tab active" onclick="showPage('browse')">Browse</button>
+      <button class="nav-tab" onclick="showPage('mylib')">My Library</button>
+      <button class="nav-tab artist-only" onclick="showPage('pricing')">Pricing</button>
+      <button class="nav-tab artist-only" onclick="showPage('upload')">Upload</button>
+      <button class="nav-tab artist-only" onclick="showPage('dashboard')">Dashboard</button>
+      <button class="nav-tab artist-only" onclick="showPage('payout')">Payouts</button>`;
+  } else {
+    // listener
+    html=`
+      <button class="nav-tab active" onclick="showPage('browse')">Browse</button>
+      <button class="nav-tab" onclick="showPage('mylib')">My Library</button>`;
+  }
+  tabs.innerHTML=html;
+}
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t=>{
+    const fn=t.getAttribute('onclick')||'';
+    t.classList.toggle('active', fn.includes("'"+id+"'"));
+  });
+  if (id==='dashboard') renderDashboard();
+  if (id==='mylib') renderLibrary();
+  if (id==='browse') buildBrowse();
+}
+
+// ══════════════ BROWSE ══════════════
+function buildBrowse() {
+  const grid=document.getElementById('browseTracks');
+  const gridMore=document.getElementById('browseTracksMore');
+  const half=Math.ceil(catalogWithUploads.length/2);
+  grid.innerHTML=catalogWithUploads.slice(0,half).map((t,i)=>trackCard(t,i)).join('');
+  gridMore.innerHTML=catalogWithUploads.slice(half).map((t,i)=>trackCard(t,half+i)).join('');
+}
+
+function trackCard(t,i) {
+  const isLib=library.find(l=>l.id===t.id);
+  return `<div class="track-card" id="browse-card-${t.id}" onclick="playFromCatalog(${t.id})">
+    <div class="track-thumb">${t.cover}
+      <div class="track-play-overlay"><button class="track-play-btn">▶</button></div>
+    </div>
+    <div class="track-card-info">
+      <div class="track-card-name">${t.name}</div>
+      <div class="track-card-artist">${t.artist}</div>
+      <div class="track-card-meta">
+        <div class="track-card-streams">${(t.streams/1000).toFixed(1)}K streams</div>
+        <button class="dl-btn" onclick="event.stopPropagation();downloadToLib(${t.id})">${isLib?'✓ Saved':'⬇ Save'}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function filterTracks() {
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  const filtered=catalogWithUploads.filter(t=>t.name.toLowerCase().includes(q)||t.artist.toLowerCase().includes(q)||t.genre.toLowerCase().includes(q));
+  document.getElementById('browseTracks').innerHTML=filtered.map((t,i)=>trackCard(t,i)).join('');
+  document.getElementById('browseTracksMore').innerHTML='';
+}
+
+function playFromCatalog(id) {
+  const t=catalogWithUploads.find(c=>c.id===id);
+  if(!t) return;
+  // Count stream
+  if (!streamsThisSession[id]) streamsThisSession[id]=0;
+  streamsThisSession[id]++;
+  t.streams++;
+  // Update display
+  const card=document.getElementById('browse-card-'+id);
+  if(card) card.classList.add('playing');
+  playQueue=catalogWithUploads;
+  currentIdx=catalogWithUploads.indexOf(t);
+  loadAndPlay(t);
+  // Trigger video ad every 3 plays for listeners
+  if(currentUser&&currentUser.role==='listener') {
+    trackVideoCounter++;
+    if(trackVideoCounter%3===0 && adVideoEnabled) showVideoAd();
+  }
+}
+
+function downloadToLib(id) {
+  if(!library.find(l=>l.id===id)) {
+    const t=catalogWithUploads.find(c=>c.id===id);
+    library.push({...t});
+    showToast('✓ "'+t.name+'" saved to your library!','success');
+    buildBrowse();
+    renderLibrary();
+  } else {
+    showToast('Already in your library.','info');
+  }
+}
+
+// ══════════════ ADS ══════════════
+function showAds(visible) {
+  document.getElementById('adBannerTop').style.display= (visible&&adBannerEnabled) ? 'flex' : 'none';
+  document.getElementById('adVideoSlot').style.display= (visible&&adVideoEnabled) ? 'block' : 'none';
+}
+
+function adClick(type) {
+  const rev = type.includes('video') ? 0.45 : 0.12;
+  adClickRevenue+=rev; ownerAdRevenue+=rev;
+  document.getElementById('ownerAdRev').textContent='K '+ownerAdRevenue.toFixed(2);
+  document.getElementById('ownerAvail').textContent='K '+ownerAdRevenue.toFixed(2);
+  showToast('Ad click tracked — K'+rev.toFixed(2)+' earned','info');
+}
+
+let adTimer=null;
+let adSecsLeft=5;
+function showVideoAd() {
+  document.getElementById('adVideoSlot').style.display='block';
+  adSecsLeft=5;
+  document.getElementById('adCountdown').textContent=adSecsLeft;
+  document.getElementById('adSkipBtn').style.opacity='0.4';
+  if(adTimer) clearInterval(adTimer);
+  adTimer=setInterval(()=>{
+    adSecsLeft--;
+    document.getElementById('adCountdown').textContent=adSecsLeft;
+    if(adSecsLeft<=0){
+      clearInterval(adTimer);
+      document.getElementById('adSkipBtn').style.opacity='1';
+      document.getElementById('adSkipBtn').innerHTML='Skip ad ✕';
+    }
+  },1000);
+  adClickRevenue+=0.08; ownerAdRevenue+=0.08;
+  document.getElementById('ownerAdRev').textContent='K '+ownerAdRevenue.toFixed(2);
+  document.getElementById('ownerAvail').textContent='K '+ownerAdRevenue.toFixed(2);
+}
+
+function skipAd() {
+  if(adSecsLeft>0){showToast('Please wait '+adSecsLeft+'s to skip.','warn');return;}
+  document.getElementById('adVideoSlot').style.display='none';
+  document.getElementById('adSkipBtn').innerHTML='Skip ad in <span id="adCountdown">5</span>s';
+}
+
+function toggleAd(type) {
+  const map={banner:{flag:'adBannerEnabled',tog:'toggleBanner',lbl:'lblBanner',card:'adCardBanner'},
+    video:{flag:'adVideoEnabled',tog:'toggleVideo',lbl:'lblVideo',card:'adCardVideo'},
+    audio:{flag:'adAudioEnabled',tog:'toggleAudio',lbl:'lblAudio',card:'adCardAudio'},
+    sponsored:{flag:'adSponsoredEnabled',tog:'toggleSponsored',lbl:'lblSponsored',card:'adCardSponsored'}};
+  const m=map[type];
+  const newVal=!window[m.flag]; window[m.flag]=newVal;
+  if(type==='banner') adBannerEnabled=newVal;
+  if(type==='video') adVideoEnabled=newVal;
+  document.getElementById(m.tog).classList.toggle('on',newVal);
+  document.getElementById(m.lbl).textContent=newVal?'Enabled':'Disabled';
+  document.getElementById(m.card).classList.toggle('on',newVal);
+  if(currentUser&&currentUser.role==='listener') showAds(true);
+  // Recalculate estimate
+  const count=[adBannerEnabled,adVideoEnabled,window.adAudioEnabled,window.adSponsoredEnabled].filter(Boolean).length;
+  const est=count*450; document.getElementById('estAdRev').textContent='K '+(est*0.9).toFixed(0)+' – K '+(est*1.1).toFixed(0);
+}
+
+function updateSplit(val) {
+  document.getElementById('rsOwner').style.width=val+'%';
+  document.getElementById('rsArtist').style.width=(100-val)+'%';
+  document.getElementById('rsOwnerPct').textContent=val+'%';
+  document.getElementById('rsArtistPct').textContent=(100-val)+'%';
+}
+
+// ══════════════ LIBRARY ══════════════
+function renderLibrary() {
+  const libList=document.getElementById('libList');
+  const libEmpty=document.getElementById('libEmpty');
+  if(!library.length){libEmpty.style.display='block';libList.innerHTML='';return;}
+  libEmpty.style.display='none';
+  libList.innerHTML=library.map((t,i)=>`
+    <div class="lib-item ${playQueue[currentIdx]&&playQueue[currentIdx].id===t.id?'playing':''}" onclick="playLib(${i})">
+      <div class="lib-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="lib-cover">${t.cover}</div>
+      <div class="lib-info"><div class="lib-name">${t.name}</div><div class="lib-artist">${t.artist}</div></div>
+      <button class="lib-play" onclick="event.stopPropagation();playLib(${i})">${playQueue[currentIdx]&&playQueue[currentIdx].id===t.id?'⏸ NOW':'▶ PLAY'}</button>
+    </div>`).join('');
+}
+
+function playLib(i) {
+  playQueue=library; currentIdx=i;
+  loadAndPlay(library[i]);
+}
+
+// ══════════════ UPLOAD ══════════════
+const dropZone=document.getElementById('dropZone');
+document.getElementById('audioInput').addEventListener('change',e=>addFiles([...e.target.files]));
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('over')});
+dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('over'));
+dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('over');addFiles([...e.dataTransfer.files].filter(f=>f.type.startsWith('audio/')||f.type.startsWith('video/')));});
+
+function addFiles(files) {
+  files.forEach(f=>{
+    if(!tracks.find(t=>t.name===f.name))
+      tracks.push({file:f,name:f.name,size:f.size,type:f.type,url:URL.createObjectURL(f),isVideo:f.type.startsWith('video/')});
+  });
+  renderTracks(); updateFee();
+}
+
+function removeTrack(i){URL.revokeObjectURL(tracks[i].url);tracks.splice(i,1);renderTracks();updateFee();}
+
+function renderTracks(){
+  const panel=document.getElementById('trackPanel'), ctr=document.getElementById('trackItems');
+  if(!tracks.length){panel.style.display='none';return;}
+  panel.style.display='block';
+  ctr.innerHTML=tracks.map((t,i)=>{
+    const bars=Array.from({length:8},(_,j)=>`<div class="wave-bar" style="height:${Math.random()*10+4}px;animation-delay:${j*0.1}s;background:${t.isVideo?'var(--accent3)':'var(--accent)'}"></div>`).join('');
+    return `<div class="track-item">
+      <div class="track-num">${String(i+1).padStart(2,'0')}</div>
+      <button class="play-mini-btn" onclick="playUpload(${i})">${t.isVideo?'🎬':'▶'}</button>
+      <div class="wave-wrap">${bars}</div>
+      <div class="track-name">${t.name.replace(/\.[^.]+$/,'')}</div>
+      <div class="track-size">${(t.size/1024/1024).toFixed(1)}MB</div>
+      <button class="track-remove" onclick="removeTrack(${i})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function playUpload(i){
+  const t=tracks[i];
+  playQueue=tracks; currentIdx=i; currentIsVideo=t.isVideo;
+  document.getElementById('playerTitle').textContent=t.name.replace(/\.[^.]+$/,'');
+  document.getElementById('playerMeta').textContent=t.isVideo?'🎬 Video Upload':'🎵 Upload Preview';
+  document.getElementById('vidPopBtn').style.display=t.isVideo?'block':'none';
+  audioEl.src=t.url; audioEl.play().catch(()=>{});
+  if(t.isVideo){audioEl.volume=0;videoEl.src=t.url;openVideo();}
+  isPlaying=true; document.getElementById('playPauseBtn').textContent='⏸';
+  showPlayerBar();
+}
+
+function selRelease(type,btn){
+  document.querySelectorAll('.release-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  const m={single:{label:'Single',fee:50},ep:{label:'EP',fee:200},album:{label:'Album',fee:500}};
+  selectedRelease={type,...m[type]}; updateFee();
+}
+
+function updateFee(){
+  document.getElementById('feeType').textContent=selectedRelease.label;
+  document.getElementById('feeAmt').textContent='K'+selectedRelease.fee;
+  document.getElementById('feeTracks').textContent=tracks.length;
+  document.getElementById('feeTotal').textContent='K'+selectedRelease.fee;
+  const hint=document.getElementById('payoutHintTxt');
+  if(payoutAccount) hint.innerHTML='💸 Earnings → <strong style="color:var(--green)">'+payoutAccount.label+'</strong>';
+  else hint.innerHTML='No payout account. <span style="color:var(--accent3);cursor:pointer;text-decoration:underline" onclick="showPage(\'payout\')">Set up →</span>';
+}
+
+document.getElementById('coverInput').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{document.getElementById('coverPreview').src=ev.target.result;document.getElementById('coverPreview').style.display='block';document.getElementById('coverText').style.display='none';};
+  r.readAsDataURL(f);
+});
+
+// ══════════════ PAYMENT ══════════════
+function openPayModal(){
+  if(!tracks.length){showToast('Add at least one track first.','error');return;}
+  document.getElementById('modalAmt').textContent='K'+selectedRelease.fee;
+  document.getElementById('confirmAmt').textContent=selectedRelease.fee;
+  const h=document.getElementById('modalPayoutHint');
+  if(payoutAccount){h.style.display='flex';document.getElementById('modalPayoutHintTxt').textContent='Earnings → '+payoutAccount.label;}
+  else h.style.display='none';
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(){document.getElementById('modalOverlay').classList.remove('open');}
+
+function selModalPM(btn,type){
+  document.querySelectorAll('.modal-pm-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected'); selectedModalPM=type;
+  document.getElementById('modalPhoneWrap').className='modal-input'+(['airtel','mtn'].includes(type)?' show':'');
+}
+
+function confirmPay(){
+  const phone=document.getElementById('modalPhone').value.trim();
+  if(['airtel','mtn'].includes(selectedModalPM)&&!phone){showToast('Enter your mobile number.','error');return;}
+  const btn=document.getElementById('confirmBtn');
+  btn.disabled=true; btn.textContent='Processing…';
+  const bar=document.getElementById('progressBar'), fill=document.getElementById('progressFill');
+  bar.style.display='block';
+  let p=0; const iv=setInterval(()=>{p+=Math.random()*14+4;fill.style.width=Math.min(p,92)+'%';if(p>=92)clearInterval(iv);},160);
+  setTimeout(()=>{
+    clearInterval(iv); fill.style.width='100%';
+    closeModal();
+    btn.disabled=false; btn.textContent='CONFIRM & PAY K'+selectedRelease.fee;
+    const streams=Math.floor(Math.random()*30000)+5000;
+    const rate=streams<=10000?0.05:streams<=50000?0.08:0.12;
+    const earned=Math.round(streams*rate);
+    totalEarnings+=earned;
+    document.getElementById('pbAmt').textContent='K '+(totalEarnings-totalPaidOut).toFixed(2);
+    // Add to catalog
+    const title=document.getElementById('releaseTitle').value||'New Release';
+    const artist=document.getElementById('releaseArtist').value||currentUser.artist||'Unknown';
+    const newTrack={id:Date.now(),name:title,artist:artist,genre:'Zambian Music',streams:0,cover:'🎵',url:tracks[0]?.url||null};
+    catalogWithUploads.push(newTrack);
+    showToast('✓ "'+title+'" published! Earnings (K'+earned+') queued for payout.','success');
+    tracks=[]; renderTracks(); updateFee();
+    document.getElementById('releaseTitle').value='';
+    document.getElementById('coverPreview').style.display='none';
+    document.getElementById('coverText').style.display='flex';
+    bar.style.display='none'; fill.style.width='0%';
+  },2200);
+}
+
+// ══════════════ PAYOUT ══════════════
+let payoutMethod='bank';
+function selSched(btn,s){document.querySelectorAll('.sched-btn').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');selectedSched=s;}
+function adjThr(d){thrVal=Math.max(50,thrVal+d);document.getElementById('thrVal').textContent='K '+thrVal;}
+
+function saveAcct(){
+  const name=document.getElementById('bankName').value.trim();
+  const bank=document.getElementById('bankSel').value;
+  const acct=document.getElementById('bankAcct').value.trim();
+  const branch=document.getElementById('bankBranch').value.trim();
+  const type=document.getElementById('bankType').value;
+  if(!name||!acct){showToast('Please fill in your name and account number.','error');return;}
+  const schedMap={daily:'Daily · Every day',weekly:'Weekly · Every Monday',monthly:'Monthly · 1st of month',manual:'Manual · On request'};
+  const next=selectedSched==='weekly'?'Next Monday':selectedSched==='daily'?'Tomorrow':selectedSched==='monthly'?'1 Mar 2026':'On request';
+  payoutAccount={label:bank+(branch?' · '+branch:''),detail:type+' · ····'+acct.slice(-4),icon:'🏦',name,schedule:schedMap[selectedSched],nextPayout:next};
+  document.getElementById('acctConnected').style.display='flex';
+  document.getElementById('payoutSetupForm').style.display='none';
+  document.getElementById('acctIcon').textContent='🏦';
+  document.getElementById('acctName').textContent=name+' · '+bank;
+  document.getElementById('acctDetail').textContent=type+' · ····'+acct.slice(-4)+' · Next: '+next;
+  document.getElementById('dashAcct').textContent='🏦 '+bank;
+  document.getElementById('dashAcctSub').textContent='····'+acct.slice(-4)+' · '+schedMap[selectedSched];
+  updateFee();
+  showToast('✓ Bank account saved! Weekly earnings → '+bank,'success');
+}
+function editAcct(){document.getElementById('acctConnected').style.display='none';document.getElementById('payoutSetupForm').style.display='block';}
+
+function reqPayout(){
+  if(!payoutAccount){showToast('Set up a payout account first.','warn');showPage('payout');return;}
+  const amt=totalEarnings-totalPaidOut;
+  if(amt<thrVal){showToast('Minimum threshold K'+thrVal+'. Balance: K'+amt.toFixed(2),'warn');return;}
+  totalPaidOut+=amt;
+  const ref='SD'+Date.now().toString().slice(-8);
+  const now=new Date();
+  payoutHistory.unshift({date:now.toLocaleDateString('en-ZM',{day:'2-digit',month:'short',year:'numeric'}),amount:amt.toFixed(2),bank:payoutAccount.label,detail:payoutAccount.detail,ref,status:'processing'});
+  document.getElementById('pbAmt').textContent='K 0.00';
+  document.getElementById('dashPaid').textContent='K '+totalPaidOut.toLocaleString();
+  renderPayHist();
+  showToast('✓ K'+amt.toFixed(2)+' payout initiated → '+payoutAccount.label+'. Ref: '+ref,'success');
+  setTimeout(()=>{payoutHistory[0].status='success';renderPayHist();showToast('✓ Payment sent to '+payoutAccount.detail,'success');},3000);
+}
+
+function renderPayHist(){
+  const tb=document.getElementById('payHist');
+  if(!payoutHistory.length){tb.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:22px;font-size:0.7rem">No payouts yet.</td></tr>';return;}
+  tb.innerHTML=payoutHistory.map(p=>`<tr><td>${p.date}</td><td><span class="payout-amount">K${p.amount}</span></td><td>${p.bank} · ${p.detail}</td><td style="font-size:0.62rem;color:var(--muted)">${p.ref}</td><td><span class="badge badge-${p.status==='success'?'success':'processing'}">${p.status==='success'?'✓ PAID':'⟳ PROCESSING'}</span></td></tr>`).join('');
+}
+
+// ══════════════ OWNER ACCOUNT ══════════════
+function saveOwnerAcct(){
+  const name=document.getElementById('ownerBankName').value.trim();
+  const bank=document.getElementById('ownerBankSel').value;
+  const acct=document.getElementById('ownerBankAcct').value.trim();
+  const type=document.getElementById('ownerBankType').value;
+  if(!name||!acct){showToast('Please fill in name and account number.','error');return;}
+  ownerAccount={name,bank,acct,type,detail:'····'+acct.slice(-4)};
+  document.getElementById('ownerAcctConnected').style.display='flex';
+  document.getElementById('ownerAcctForm').style.display='none';
+  document.getElementById('ownerAcctIcon').textContent='🏦';
+  document.getElementById('ownerAcctName').textContent=name+' · '+bank;
+  document.getElementById('ownerAcctDetail').textContent=type+' · ····'+acct.slice(-4);
+  showToast('✓ Owner account saved! Ad revenue → '+bank+' (····'+acct.slice(-4)+')','success');
+}
+function editOwnerAcct(){document.getElementById('ownerAcctConnected').style.display='none';document.getElementById('ownerAcctForm').style.display='block';}
+
+function ownerWithdraw(){
+  if(!ownerAccount){showToast('Set up your owner bank account first.','warn');return;}
+  if(ownerAdRevenue<50){showToast('Minimum withdrawal K50. Current: K'+ownerAdRevenue.toFixed(2),'warn');return;}
+  const amt=ownerAdRevenue;
+  ownerPaidOut+=amt; ownerAdRevenue=0;
+  document.getElementById('ownerAdRev').textContent='K 0.00';
+  document.getElementById('ownerAvail').textContent='K 0.00';
+  document.getElementById('ownerPaidOut').textContent='K '+ownerPaidOut.toFixed(2);
+  const ref='OW'+Date.now().toString().slice(-8);
+  const row=document.createElement('tr');
+  row.innerHTML=`<td>${new Date().toLocaleDateString('en-ZM',{day:'2-digit',month:'short',year:'numeric'})}</td><td>Ad Revenue</td><td>—</td><td><span class="payout-amount">K${amt.toFixed(2)}</span></td><td><span class="badge badge-processing">⟳ PROCESSING</span></td>`;
+  document.getElementById('adRevHist').prepend(row);
+  showToast('✓ K'+amt.toFixed(2)+' withdrawn → '+ownerAccount.bank+' ('+ownerAccount.detail+')','success');
+  setTimeout(()=>{row.querySelector('.badge').className='badge badge-success';row.querySelector('.badge').textContent='✓ PAID';},3000);
+}
+
+// ══════════════ DASHBOARD ══════════════
+const monthData=[14200,18500,22100,19800,28400,31200,42000,55300];
+const months=['JUN','JUL','AUG','SEP','OCT','NOV','DEC','JAN'];
+const demoReleases=[{name:'Midnight Frequencies',streams:68400,earned:8208},{name:'Summer Anthem',streams:31200,earned:2496},{name:'Cold Season',streams:25230,earned:2018}];
+
+function renderDashboard(){
+  const chart=document.getElementById('barChart');
+  const max=Math.max(...monthData);
+  chart.innerHTML=monthData.map((v,i)=>`<div class="bar-col"><div class="bar-fill" style="height:${Math.round(v/max*72)}px;background:${i===monthData.length-1?'var(--accent)':'var(--border2)'}"></div><div class="bar-label">${months[i]}</div></div>`).join('');
+  document.getElementById('topTracks').innerHTML=demoReleases.map((r,i)=>`<div class="earn-item"><div class="earn-rank">0${i+1}</div><div class="earn-info"><div class="earn-name">${r.name}</div><div class="earn-streams">${r.streams.toLocaleString()} streams</div></div><div class="earn-amount">K${r.earned.toLocaleString()}</div></div>`).join('');
+}
+
+// ══════════════ PLAYER ══════════════
+function loadAndPlay(t){
+  document.getElementById('playerTitle').textContent=t.name;
+  document.getElementById('playerMeta').textContent=t.artist||'Unknown Artist';
+  document.getElementById('playerCover').textContent=t.cover||'♫';
+  currentIsVideo=false;
+  document.getElementById('vidPopBtn').style.display='none';
+  if(t.url){ audioEl.src=t.url; audioEl.play().catch(()=>{}); }
+  else { audioEl.src=''; } // catalog track (no real audio file)
+  isPlaying=true; document.getElementById('playPauseBtn').textContent='⏸';
+  showPlayerBar();
+}
+
+function showPlayerBar(){
+  document.getElementById('playerBar').classList.add('visible');
+  document.body.classList.add('player-open');
+}
+
+function togglePlay(){
+  if(currentIdx===-1&&playQueue.length){playLib(0);return;}
+  if(isPlaying){audioEl.pause();if(currentIsVideo)videoEl.pause();isPlaying=false;document.getElementById('playPauseBtn').textContent='▶';}
+  else{audioEl.play().catch(()=>{});if(currentIsVideo)videoEl.play().catch(()=>{});isPlaying=true;document.getElementById('playPauseBtn').textContent='⏸';}
+}
+
+function prevTrack(){if(!playQueue.length)return;currentIdx=(currentIdx-1+playQueue.length)%playQueue.length;loadAndPlay(playQueue[currentIdx]);}
+function nextTrack(){if(!playQueue.length)return;currentIdx=(currentIdx+1)%playQueue.length;loadAndPlay(playQueue[currentIdx]);}
+function toggleMute(){audioEl.muted=!audioEl.muted;videoEl.muted=audioEl.muted;document.getElementById('muteBtn').textContent=audioEl.muted?'🔇':'🔊';}
+
+function seekTo(e){
+  const bar=document.getElementById('seekBar'),rect=bar.getBoundingClientRect();
+  const r=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
+  if(audioEl.duration) audioEl.currentTime=r*audioEl.duration;
+}
+
+function setVol(e){
+  const bar=document.querySelector('.vol-bar'),rect=bar.getBoundingClientRect();
+  const r=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
+  audioEl.volume=r; document.getElementById('volFill').style.width=(r*100)+'%';
+}
+
+function fmt(s){if(isNaN(s))return'0:00';const m=Math.floor(s/60);return m+':'+String(Math.floor(s%60)).padStart(2,'0');}
+
+audioEl.addEventListener('timeupdate',()=>{
+  const pct=audioEl.duration?(audioEl.currentTime/audioEl.duration)*100:0;
+  document.getElementById('seekFill').style.width=pct+'%';
+  document.getElementById('seekThumb').style.left=pct+'%';
+  document.getElementById('currentTime').textContent=fmt(audioEl.currentTime);
+  document.getElementById('totalTime').textContent=fmt(audioEl.duration);
+});
+audioEl.addEventListener('ended',()=>{isPlaying=false;document.getElementById('playPauseBtn').textContent='▶';if(currentIdx<playQueue.length-1)nextTrack();});
+
+function openVideo(){document.getElementById('videoTitle').textContent=document.getElementById('playerTitle').textContent;document.getElementById('videoModalOverlay').classList.add('open');}
+function closeVideo(){document.getElementById('videoModalOverlay').classList.remove('open');}
+document.getElementById('videoModalOverlay').addEventListener('click',e=>{if(e.target===e.currentTarget)closeVideo();});
+document.getElementById('modalOverlay').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+
+// ══════════════ TOAST ══════════════
+function showToast(msg,type='info'){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast '+type+' show';
+  setTimeout(()=>t.classList.remove('show'),4500);
+}
+
+// ══════════════ CARD FORMAT ══════════════
+document.getElementById('ownerBankAcct')?.addEventListener('input',e=>e.target.value=e.target.value.replace(/\D/g,''));
+</script>
+</body>
+</html>
